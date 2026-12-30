@@ -5,7 +5,10 @@
 #include <string.h>
 #include <sys/stat.h>
 #ifdef _WIN32
+#include <direct.h>
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 #define FOLDER_CONFIG "config.ini"
@@ -16,6 +19,7 @@
 static char folder[FOLDER_CAPACITY] = "saves";
 static char save_file[FZERO_SAVE_PATH_CAPACITY] = "saves/save.srm";
 static bool is_default = true;
+static bool managed;
 
 static bool Absolute(const char *path) {
     if (path[0] == '/') return true;
@@ -26,6 +30,36 @@ static bool Absolute(const char *path) {
         path[1] == ':' && (path[2] == '\\' || path[2] == '/')) return true;
 #endif
     return false;
+}
+
+bool FZeroSaveIsManaged(void) { return managed; }
+
+bool FZeroUseManagedData(const char *path, char *error, size_t capacity) {
+    /* All host writes use relative names. The launcher creates this directory
+     * before starting us. Never fall back to the standalone data root. */
+    bool entered = false;
+#ifdef _WIN32
+    wchar_t wide[FZERO_SAVE_PATH_CAPACITY];
+    if (Absolute(path) && path[0] != '/' &&
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, SDL_arraysize(wide)))
+        entered = _wchdir(wide) == 0;
+#else
+    entered = Absolute(path) && chdir(path) == 0;
+#endif
+    if (!entered) {
+        SDL_snprintf(error, capacity, "Cannot open RECOMPLAUNCHER_DATA. Check the game data folder.");
+        return false;
+    }
+    char probe[80];
+    SDL_snprintf(probe, sizeof(probe), ".fzero-write-%llu", (unsigned long long)SDL_GetTicksNS());
+    FILE *out = fopen(probe, "wbx");
+    if (!out || fclose(out) != 0 || remove(probe) != 0) {
+        SDL_snprintf(error, capacity, "Cannot write to RECOMPLAUNCHER_DATA. Check folder permissions.");
+        return false;
+    }
+    managed = true;
+    error[0] = 0;
+    return true;
 }
 
 static bool Set(const char *selected, char *error, size_t capacity) {
@@ -83,6 +117,7 @@ static bool CompleteLine(const char *line, FILE *in) {
 
 bool FZeroSaveLocationLoad(char *error, size_t capacity) {
     error[0] = 0;
+    if (managed) return Set("", error, capacity);
     FILE *in = fopen(FOLDER_CONFIG, "rb");
     if (!in) {
         if (errno == ENOENT) return Set("", error, capacity);
@@ -162,6 +197,10 @@ static bool Persist(const char *selected, char *error, size_t capacity) {
 
 bool FZeroSaveLocationSelect(const char *selected, char *error, size_t capacity) {
     error[0] = 0;
+    if (managed) {
+        SDL_snprintf(error, capacity, "RecompLauncher manages the save folder.");
+        return false;
+    }
     if (!selected) selected = "";
     char previous[FOLDER_CAPACITY];
     SDL_strlcpy(previous, is_default ? "" : folder, sizeof(previous));

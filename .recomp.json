@@ -6,7 +6,7 @@
   "type": "recomp",
   "project": "F-Zero Recomp",
   "status": "released",
-  "targets": ["Windows", "macOS"],
+  "targets": ["Windows", "macOS", "Linux"],
   "toolchain": ["snesrecomp", "recomp-ui"],
   "original": {"region": "USA"}
 }

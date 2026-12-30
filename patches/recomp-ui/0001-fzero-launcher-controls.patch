@@ -32,7 +32,7 @@ index f7c89f7..4e5fa66 100644
      const bool has_save = sz >= 0;
  
      const float bw = px(84);
-@@ -1427,13 +1432,49 @@ void draw_save_row(LauncherModel* m, const LauncherTheme& th) {
+@@ -1427,13 +1432,53 @@ void draw_save_row(LauncherModel* m, const LauncherTheme& th) {
      if (ImGui::Button("Import", ImVec2(bw, px(30)))) {
          char buf[512];
          if (launcher_pick_file("Import SRAM save", kSramPatterns, 2,
@@ -57,6 +57,10 @@ index f7c89f7..4e5fa66 100644
 +    }
 +    ImGui::EndDisabled();
 +    ImGui::Dummy(ImVec2(0, px(5)));
++    if (FZeroSaveIsManaged()) {
++        ImGui::TextDisabled("RecompLauncher manages the save folder.");
++        return;
++    }
 +    const float folder_width = ImGui::GetContentRegionAvail().x - bw * 2 - px(th.spacing_sm) * 2;
 +    if (ImGui::BeginChild("save_folder_label", ImVec2(folder_width, px(30)), false,
 +                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
@@ -86,7 +90,7 @@ index f7c89f7..4e5fa66 100644
      ImGui::EndDisabled();
  }
  
-@@ -1935,6 +1976,8 @@ void pad_mode_selector(LauncherModel* m, const LauncherTheme& th, int p, float w
+@@ -1935,6 +1980,8 @@ void pad_mode_selector(LauncherModel* m, const LauncherTheme& th, int p, float w
  // keyboard entry splits into "Keyboard + Mouse" (mouse-aim on) and "Keyboard"
  // (off); otherwise it is the single legacy "Keyboard" entry, byte-for-byte
  // identical to before for every non-mouse game.
@@ -95,7 +99,7 @@ index f7c89f7..4e5fa66 100644
  void draw_source_selectables(LauncherModel* m, int p) {
      const SystemProfile* src_prof = (const SystemProfile*)m->profile;
      const bool psx = src_prof && src_prof->id && !strcmp(src_prof->id, "psx");
-@@ -2167,7 +2210,7 @@ void draw_player_panel(LauncherModel* m, const LauncherTheme& th, int p, float w
+@@ -2167,7 +2214,7 @@ void draw_player_panel(LauncherModel* m, const LauncherTheme& th, int p, float w
  
      ImGui::SetNextItemWidth(cw);
      if (ImGui::BeginCombo("##src", ui_text(launcher_model_player_src_label(m, p)))) {
@@ -104,7 +108,7 @@ index f7c89f7..4e5fa66 100644
          ImGui::EndCombo();
      }
      ImGui::Dummy(ImVec2(0, px(4)));
-@@ -2839,15 +2882,8 @@ void draw_display_controls(LauncherModel* m, const LauncherTheme& th) {
+@@ -2839,15 +2886,8 @@ void draw_display_controls(LauncherModel* m, const LauncherTheme& th) {
  // row_h band with no_scroll (legacy minimal surface) — exactly the sizing
  // draw_settings used to pick inline, now co-located with its own content.
  void panel_video_draw(LauncherModel* m, const LauncherTheme* th) {
@@ -122,7 +126,7 @@ index f7c89f7..4e5fa66 100644
  }
  
  void draw_audio_controls(LauncherModel* m, const LauncherTheme& th) {
-@@ -3316,7 +3352,7 @@ void draw_hotkeys_controls(LauncherModel* m, const LauncherTheme& th) {
+@@ -3316,7 +3356,7 @@ void draw_hotkeys_controls(LauncherModel* m, const LauncherTheme& th) {
      }
  }
  void panel_hotkeys_draw(LauncherModel* m, const LauncherTheme* th) {
@@ -131,7 +135,7 @@ index f7c89f7..4e5fa66 100644
      end_panel();
  }
  
-@@ -3344,7 +3380,7 @@ void draw_settings(LauncherModel* m, const LauncherTheme& th) {
+@@ -3344,7 +3384,7 @@ void draw_settings(LauncherModel* m, const LauncherTheme& th) {
                                        // universal Fullscreen row joined scale/
                                        // filter/widescreen on the legacy surface)
  
@@ -140,7 +144,7 @@ index f7c89f7..4e5fa66 100644
      const bool deep_audio   = m->has_spu_hq || m->num_languages > 0 || m->num_audio_devices > 0;   /* deadzone moved to controller card */
  
      const LauncherPanel* video_p   = find_composed(prof->panels_settings, "video", m);
-@@ -3696,7 +3732,7 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
+@@ -3696,7 +3736,7 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
          row_label("Input source", th);
          ImGui::SetNextItemWidth(px(200));
          if (ImGui::BeginCombo("##csrc", ui_text(launcher_model_player_src_label(m, p)))) {
@@ -149,7 +153,7 @@ index f7c89f7..4e5fa66 100644
              ImGui::EndCombo();
          }
          if (cfg_psx) {
-@@ -3991,6 +4027,11 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
+@@ -3991,6 +4031,11 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
      // input.cfg): GameInfo.hide_rebind drops the bindings card entirely and the
      // Controller view is source+deadzone only.
      if (m->hide_rebind) return;
@@ -161,7 +165,7 @@ index f7c89f7..4e5fa66 100644
  
      if (begin_panel("cfg_binds", 0)) {
          // Responsive grid: fit as many label+chip columns as the width allows
-@@ -4269,7 +4310,7 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
+@@ -4269,7 +4314,7 @@ void draw_controller_config_view(LauncherModel* m, const LauncherTheme& th) {
          // A pad-bind console (Genesis) offers a KEY chip AND a GAMEPAD chip per
          // row — the legacy launcher's "Set key" / "Set pad" pair. Otherwise the
          // grid is keyboard-only, exactly as before.

@@ -20,6 +20,7 @@ FORBIDDEN_ROOTS = {
     "captures",
     "evidence",
     "generated",
+    "recompdata",
     "recordings",
     "reference",
     "replays",

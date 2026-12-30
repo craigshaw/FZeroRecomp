@@ -8,8 +8,12 @@
 extern "C" {
 #endif
 
-/* The optional folder is stored in config.ini [Save]. Empty means the
- * existing platform default under the selected data root. */
+/* Call once at startup if RecompLauncher provides a data directory.
+ * On failure the caller must stop before loading any settings or saves. */
+bool FZeroUseManagedData(const char *path, char *error, size_t capacity);
+bool FZeroSaveIsManaged(void);
+
+/* Only standalone runs use the optional folder in config.ini [Save]. */
 bool FZeroSaveLocationLoad(char *error, size_t capacity);
 bool FZeroSaveLocationSelect(const char *folder, char *error, size_t capacity);
 const char *FZeroSaveDirectory(void);

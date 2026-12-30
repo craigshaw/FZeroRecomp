@@ -3,7 +3,8 @@
 The launcher remains pinned to `773155ae7d3be80a21d40851b58f99c79e003de1`.
 The patch selects project-owned Display, Hotkeys and input-source renderers,
 allows the Display card to fit seven rows, adds the host save-folder picker,
-and hides unsupported pad remapping.
+and hides unsupported pad remapping. When RecompLauncher manages the save
+folder, the adapter replaces the folder picker with a status message.
 The host Aspect Ratio selector stages Original, 16:9, and 32:9 without changing
 the pinned boolean widescreen ABI.
 It changes no shared ABI, emulator behavior or other game.

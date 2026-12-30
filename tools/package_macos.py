@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SDL_VERSION = "3.4.14"
@@ -162,8 +163,10 @@ def main() -> None:
         "Requires Apple Silicon and macOS 13 or newer. No ROM is included.\n"
         "If blocked, use System Settings > Privacy & Security > Open Anyway.\n"
         "https://support.apple.com/en-gb/102445\n\n"
-        "Saves and settings: ~/Library/Application Support/FZeroRecomp/\n"
+        "Standalone saves and settings: ~/Library/Application Support/FZeroRecomp/\n"
         "Quit before replacing the app to update. Your data stays in that folder.\n"
+        "RecompLauncher keeps separate data in recompdata/ beside the app. With the game closed,\n"
+        "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n"
         "Instructions and source: https://github.com/craigshaw/FZeroRecomp\n"
         "Third-party licences are in the Licenses folder beside this file.\n"
         "Required Notice: Copyright (c) 2026 Craig Shaw\n"
@@ -198,6 +201,10 @@ def main() -> None:
     (contents / "MacOS").chmod(0o555)
     zip_path = release / f"FZeroRecomp-v{args.version}-macOS-arm64.zip"
     run("ditto", "-c", "-k", "--keepParent", "--norsrc", app, zip_path)
+    # Keep the manifest beside the signed app, outside its bundle.
+    with zipfile.ZipFile(zip_path, "a") as archive:
+        archive.write(ROOT / "recomplauncher.json", "recomplauncher.json")
+    run(sys.executable, ROOT / "tests/test_recomplauncher.py", zip_path)
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     checksum = zip_path.with_suffix(".zip.sha256")
     checksum.write_text(f"{digest}  {zip_path.name}\n")

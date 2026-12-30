@@ -1,0 +1,96 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "F-Zero Recomp",
+  "repo": "craigshaw/FZeroRecomp",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "F-Zero (USA) ROM (.sfc or .smc)",
+      "formats": [{ "type": "file", "extensions": ["sfc", "smc"] }]
+    }
+  ],
+  "start": {
+    "program": ["fzero_recomp.exe", "fzero_recomp", "F-Zero Recomp.app"],
+    "args": ["{input:game}"],
+    "opens": "game"
+  },
+  "saves": ["{data}/saves/save.srm"],
+  "config": [
+    { "format": "ini", "file": [{ "path": "{data}/config.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Fullscreen", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "Settings/Fullscreen": "0" } },
+        { "label": "On", "set": { "Settings/Fullscreen": "1" } }
+      ],
+      "defaults": { "Settings/Fullscreen": "1" }
+    },
+    {
+      "id": "aspect", "label": "Aspect Ratio", "group": "Display",
+      "choices": [
+        { "label": "Original", "set": { "Settings/Widescreen": "0" } },
+        { "label": "16:9", "set": { "Settings/Widescreen": "1" } },
+        { "label": "32:9", "set": { "Settings/Widescreen": "2" } }
+      ],
+      "defaults": { "Settings/Widescreen": "1" }
+    },
+    {
+      "id": "scale", "label": "Window Scale", "group": "Display",
+      "when": { "Settings/Fullscreen": "0" },
+      "choices": [
+        { "label": "1x", "set": { "Settings/WindowScale": "1" } },
+        { "label": "2x", "set": { "Settings/WindowScale": "2" } },
+        { "label": "3x", "set": { "Settings/WindowScale": "3" } },
+        { "label": "4x", "set": { "Settings/WindowScale": "4" } },
+        { "label": "5x", "set": { "Settings/WindowScale": "5" } },
+        { "label": "6x", "set": { "Settings/WindowScale": "6" } },
+        { "label": "7x", "set": { "Settings/WindowScale": "7" } },
+        { "label": "8x", "set": { "Settings/WindowScale": "8" } }
+      ],
+      "defaults": { "Settings/WindowScale": "3" }
+    },
+    {
+      "id": "stretch", "label": "Stretch to Fill", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "Settings/IgnoreAspect": "0" } },
+        { "label": "On", "set": { "Settings/IgnoreAspect": "1" } }
+      ],
+      "defaults": { "Settings/IgnoreAspect": "1" }
+    },
+    {
+      "id": "style", "label": "Race Filter", "group": "Display",
+      "choices": [
+        { "label": "Original", "set": { "Settings/VisualStyle": "0" } },
+        { "label": "Enhanced", "set": { "Settings/VisualStyle": "1" } },
+        { "label": "Vivid", "set": { "Settings/VisualStyle": "2" } },
+        { "label": "Black & White", "set": { "Settings/VisualStyle": "3" } }
+      ],
+      "defaults": { "Settings/VisualStyle": "1" }
+    },
+    {
+      "id": "linear", "label": "Linear Filter", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "Settings/LinearFilter": "0" } },
+        { "label": "On", "set": { "Settings/LinearFilter": "1" } }
+      ],
+      "defaults": { "Settings/LinearFilter": "0" }
+    },
+    {
+      "id": "fps", "label": "FPS Readout", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "Settings/ShowFPS": "0" } },
+        { "label": "On", "set": { "Settings/ShowFPS": "1" } }
+      ],
+      "defaults": { "Settings/ShowFPS": "0" }
+    },
+    {
+      "id": "volume", "label": "Volume", "group": "Audio",
+      "slider": { "key": "Settings/Volume", "min": 0, "max": 100, "step": 1, "format": "%.0f" },
+      "defaults": { "Settings/Volume": "100" }
+    }
+  ]
+}

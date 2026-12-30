@@ -94,6 +94,7 @@ def main() -> None:
     package = release / "F-Zero Recomp"
     package.mkdir(parents=True)
     copy(build / "fzero_recomp.exe", package / "fzero_recomp.exe")
+    copy(ROOT / "recomplauncher.json", package / "recomplauncher.json")
     # Resolve the complete import graph from release dependencies and the official CRT.
     pending = [package / "fzero_recomp.exe"]
     visited = set()
@@ -150,10 +151,12 @@ def main() -> None:
         "with Shader Model 6.0 support. Other renderers use Original colours.\n"
         "SDL and the Visual C++ runtime are included. No development tools are needed.\n\n"
         "F1 opens settings; arrow keys steer; X accelerates; Enter is Start.\n"
-        "Settings and saves are beside the executable: config.ini, keybinds.ini,\n"
+        "Standalone settings and saves are beside the executable: config.ini, keybinds.ini,\n"
         "rom.cfg, and saves/save.srm. Keep the whole folder writable.\n"
         "Quit before updating. Back up saves/ and your settings, then replace\n"
         "program files with the new release, preserving those personal files.\n\n"
+        "RecompLauncher keeps separate data in recompdata/. With the game closed,\n"
+        "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n\n"
         "Source and instructions: https://github.com/craigshaw/FZeroRecomp\n"
         "Third-party licences are in Licenses/.\n"
         "Required Notice: Copyright (c) 2026 Craig Shaw\n"
@@ -182,6 +185,7 @@ def main() -> None:
         for path in sorted(package.rglob("*")):
             if path.is_file():
                 z.write(path, path.relative_to(release))
+    subprocess.run([sys.executable, str(ROOT / "tests/test_recomplauncher.py"), str(archive)], check=True)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
     print(f"\nRelease: {archive}\nSHA-256: {digest}")

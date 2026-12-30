@@ -113,6 +113,30 @@ int main(int argc, char **argv) {
         CHECK(actual && size == actual_size && !SDL_memcmp(expected, actual, size));
         SDL_free(expected); SDL_free(actual);
     }
+    /* RecompLauncher owns the save location even with a stale custom setting.
+     * Keep the standalone configuration and files untouched. */
+    CHECK(SDL_CreateDirectory("managed"));
+    cwd = SDL_GetCurrentDirectory();
+    CHECK(cwd);
+    char managed[FZERO_SAVE_PATH_CAPACITY];
+    SDL_snprintf(managed, sizeof(managed), "%smanaged", cwd);
+    SDL_free(cwd);
+    CHECK(!FZeroSaveIsManaged());
+    CHECK(!FZeroUseManagedData("managed", error, sizeof(error)));
+    CHECK(FZeroUseManagedData(managed, error, sizeof(error)));
+    CHECK(FZeroSaveIsManaged());
+    char stale[FZERO_SAVE_PATH_CAPACITY + 32];
+    SDL_snprintf(stale, sizeof(stale), "[Save]\nFolder=%s\n", selected);
+    CHECK(SDL_SaveFile("config.ini", stale, SDL_strlen(stale)));
+    CHECK(FZeroSaveLocationLoad(error, sizeof(error)));
+    CHECK(!SDL_strcmp(FZeroSaveFile(), "saves/save.srm"));
+    CHECK(!FZeroSaveLocationSelect(selected, error, sizeof(error)) && error[0]);
+    CHECK(SDL_SaveFile(source, original, sizeof(original)));
+    CHECK(FZeroImportSave(source, error, sizeof(error)));
+    CheckFile("saves/save.srm", original);
+    CHECK(FZeroClearSave(error, sizeof(error)));
+    CheckFile("saves/save.srm.bak", original);
+    CHECK(!SDL_GetPathInfo(custom_save, &info));
     puts("launcher save tests: passed");
     return 0;
 }

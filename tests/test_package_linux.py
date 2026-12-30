@@ -10,7 +10,8 @@ import tempfile
 def main() -> None:
     package = Path(sys.argv[1]).resolve()
     assert (package / "lib/libSDL3.so.0").is_file(), "Packaged SDL is missing"
-    allowed_roots = {"fzero_recomp", "assets", "lib", "Licenses", "Readme.txt", "BuildInfo.json"}
+    allowed_roots = {"fzero_recomp", "assets", "lib", "Licenses", "Readme.txt",
+                     "BuildInfo.json", "recomplauncher.json"}
     assert {p.name for p in package.iterdir()} == allowed_roots
     for path in package.rglob("*"):
         assert not path.is_symlink(), f"Unexpected symlink: {path}"

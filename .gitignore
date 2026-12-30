@@ -11,6 +11,7 @@ __pycache__/
 /config.ini.tmp
 /keybinds.ini
 /rom.cfg
+/recompdata/
 
 # Private inputs and runtime evidence. Never publish these.
 /reference/

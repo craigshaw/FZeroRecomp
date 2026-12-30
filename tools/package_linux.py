@@ -133,6 +133,7 @@ def main() -> None:
         subprocess.run(["cmake", "--install", str(build), "--config", "Release",
                         "--component", "FZeroRuntime", "--prefix", str(package)], check=True)
         copy(sdl_library, package / "lib/libSDL3.so.0")
+        copy(ROOT / "recomplauncher.json", package / "recomplauncher.json")
         binaries = {
             "fzero_recomp": inspect_elf(package / "fzero_recomp", "$ORIGIN/lib"),
             "lib/libSDL3.so.0": inspect_elf(package / "lib/libSDL3.so.0", None),
@@ -162,11 +163,13 @@ def main() -> None:
             "No compiler, shader compiler or SDL development files are needed.\n\n"
             "F1 opens settings; arrow keys steer; Z accelerates; X uses a Super Jet.\n"
             "Enter is Start.\n"
-            "Settings and saves are beside the executable: config.ini, keybinds.ini,\n"
+            "Standalone settings and saves are beside the executable: config.ini, keybinds.ini,\n"
             "rom.cfg, saves/save.srm and screenshots/. A custom save folder may be\n"
             "selected in the launcher and is recorded in config.ini.\n"
             "Quit before updating. Back up saves/ and settings, replace program files,\n"
             "and retain your personal files. Extract somewhere writable, not /usr.\n\n"
+            "RecompLauncher keeps separate data in recompdata/. With the game closed,\n"
+            "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n\n"
             "This package has not been validated on other distributions.\n"
             "Source: https://github.com/craigshaw/FZeroRecomp\n"
             "Third-party licences are in Licenses/.\n"
@@ -191,6 +194,7 @@ def main() -> None:
         archive = stage / f"FZeroRecomp-v{args.version}-Linux-x64.tar.gz"
         with tarfile.open(archive, "w:gz", compresslevel=9) as tar:
             tar.add(package, arcname=package.name)
+        subprocess.run([sys.executable, str(ROOT / "tests/test_recomplauncher.py"), str(archive)], check=True)
         checksum = digest(archive)
         archive.with_suffix(".gz.sha256").write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
         stage.rename(release)

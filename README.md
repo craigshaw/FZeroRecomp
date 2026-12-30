@@ -167,6 +167,23 @@ The launcher's Save area can select another folder for `save.srm`. **Default**
 returns to `~/Library/Application Support/FZeroRecomp/saves/`. The folder choice
 is kept in `~/Library/Application Support/FZeroRecomp/config.ini` under `[Save]`.
 
+### RecompLauncher
+
+In builds with RecompLauncher Game Settings, starting the game from
+RecompLauncher uses separate settings and saves. You can change display
+settings and volume in **Game Settings** or with **F1**. RecompLauncher
+backs up only `save.srm`. To sync it across devices, sign in to the same
+RecompStore account and enable cloud saves for this game on each device.
+Starting the game directly still uses your standalone files.
+
+**Keep an existing save.** Before upgrading, quit the game and back up
+`saves/save.srm` beside the old executable (on macOS,
+`~/Library/Application Support/FZeroRecomp/saves/save.srm`). If you chose
+a custom save folder, use `save.srm` there. With the game closed, copy the
+file to `recompdata/saves/save.srm` inside the RecompLauncher game folder.
+Create the folders if needed. Keep a copy of any destination save before
+replacing it. The game does not copy or merge these saves automatically.
+
 ## Build from source
 
 Visual filters use SDL 3.4 or newer's GPU renderer: Metal on macOS,

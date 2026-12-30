@@ -47,6 +47,7 @@
 #include "host_report.h"
 #include "rom_image_verify.h"
 #include "launcher.h"
+#include "launcher_picker.h"
 #include "host_paths.h"
 #include "fzero_rtl.h"
 #include "cpu_state.h"
@@ -341,7 +342,7 @@ static uint8_t *ReadWholeFile(const char *path, long *size_out) {
   return buf;
 }
 
-/* Read the cached ROM path (rom.cfg beside the exe). Returns 1 when set. */
+/* rom.cfg is relative to the selected data root. */
 static int ReadCachedRomPath(char *out, size_t cap) {
   out[0] = '\0';
   FILE *f = fopen("rom.cfg", "r");
@@ -355,6 +356,34 @@ static int ReadCachedRomPath(char *out, size_t cap) {
   fclose(f);
   if (!ok) out[0] = '\0';
   return ok;
+}
+
+static void CacheRomPath(const char *path) {
+  FILE *file = fopen("rom.cfg", "w");
+  if (file) {
+    fprintf(file, "%s\n", path);
+    fclose(file);
+  }
+}
+
+static bool UseStandaloneData(void) {
+#ifdef FZERO_MACOS_APP
+  /* Assets remain in Contents/Resources. */
+  char *data_dir = SDL_GetPrefPath("", "FZeroRecomp");
+  bool ok = data_dir && chdir(data_dir) == 0;
+  SDL_free(data_dir);
+  if (!ok) fprintf(stderr, "Cannot open the FZeroRecomp application support directory\n");
+  return ok;
+#else
+  char legacy_save[1024];
+  int have_legacy_save = snesrecomp_abspath("saves/save.srm", legacy_save,
+                                            sizeof(legacy_save));
+  snesrecomp_anchor_to_exe_dir();
+  if (have_legacy_save) FZeroMigrateLegacySave(legacy_save);
+  if (snesrecomp_exe_dir_path("../saves/save.srm", legacy_save, sizeof(legacy_save)))
+    FZeroMigrateLegacySave(legacy_save);
+  return true;
+#endif
 }
 
 static int DefaultRomExists(void) {
@@ -409,8 +438,9 @@ int main(int argc, char **argv) {
   rom_path[0] = '\0';
   int rom_resolved = 0;
 
-  /* Keyboard layout: defaults now; keybinds.ini [player1] overrides once the
-   * cwd is anchored to the exe dir below (RECOMP_LAUNCHER builds). */
+  const char *managed_dir = SDL_getenv("RECOMPLAUNCHER_DATA");
+  bool managed = managed_dir && *managed_dir;
+  /* Read keybinds.ini after choosing the data root below. */
   FZeroKeyBindsDefaults(g_key_bind, SDL_NUM_SCANCODES);
 
   /* Resolver argument: an explicit positional ROM, else the historical
@@ -424,7 +454,7 @@ int main(int argc, char **argv) {
       resolver_rom = resolver_arg;
     else
       resolver_rom = positional_rom;
-  } else if (DefaultRomExists()) {
+  } else if (!managed && DefaultRomExists()) {
     if (snesrecomp_abspath(ROM_DEFAULT, resolver_arg, sizeof(resolver_arg)))
       resolver_rom = resolver_arg;
     else
@@ -438,33 +468,17 @@ int main(int argc, char **argv) {
   }
 
 #if defined(RECOMP_LAUNCHER)
-#ifdef FZERO_MACOS_APP
-  /* Keep user data outside the installed app so updates preserve it. SDL
-   * resolves launcher and runtime fonts from Contents/Resources separately. */
-  char *data_dir = SDL_GetPrefPath("", "FZeroRecomp");
-  if (!data_dir || chdir(data_dir) != 0) {
-    fprintf(stderr, "Cannot open the FZeroRecomp application support directory\n");
-    SDL_free(data_dir);
-    return 1;
-  }
-  SDL_free(data_dir);
-#else
-  /* Anchor cwd to the exe dir so rom.cfg, config.ini, keybinds.ini, saves/
-   * and assets/ resolve beside the executable regardless of launch context. */
-  char legacy_save[1024];
-  int have_legacy_save = snesrecomp_abspath("saves/save.srm", legacy_save,
-                                            sizeof(legacy_save));
-  snesrecomp_anchor_to_exe_dir();
-  if (have_legacy_save) FZeroMigrateLegacySave(legacy_save);
-  if (snesrecomp_exe_dir_path("../saves/save.srm", legacy_save, sizeof(legacy_save)))
-    FZeroMigrateLegacySave(legacy_save);
-#endif
-
+  const char *video_driver = getenv("SDL_VIDEODRIVER");
+  int headless = max_frames > 0 ||
+      (video_driver && !strcmp(video_driver, "dummy"));
   char save_location_error[512];
-  if (!FZeroSaveLocationLoad(save_location_error, sizeof(save_location_error))) {
+  if (!managed && !UseStandaloneData()) return 1;
+  if ((managed && !FZeroUseManagedData(managed_dir, save_location_error, sizeof(save_location_error))) ||
+      !FZeroSaveLocationLoad(save_location_error, sizeof(save_location_error))) {
     fprintf(stderr, "[Save] %s\n", save_location_error);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save folder error",
-                             save_location_error, NULL);
+    if (!headless)
+      SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Save folder error",
+                               save_location_error, NULL);
     return 1;
   }
 
@@ -484,9 +498,6 @@ int main(int argc, char **argv) {
 
   /* Deterministic/scripted runs never show the window: an explicit
    * frame cap, a positional ROM, or SNESRECOMP_NO_LAUNCHER. */
-  const char *video_driver = getenv("SDL_VIDEODRIVER");
-  int headless = max_frames > 0 ||
-      (video_driver && !strcmp(video_driver, "dummy"));
   const char *no_launcher = getenv("SNESRECOMP_NO_LAUNCHER");
   int want_launcher =
       !headless && !positional_rom && !(no_launcher && *no_launcher);
@@ -565,8 +576,7 @@ int main(int argc, char **argv) {
       /* Persist the launcher's choices so they survive the next boot. */
       FZeroSettingsSave("config.ini", &settings);
       if (rom_path[0]) {
-        FILE *rc = fopen("rom.cfg", "w");
-        if (rc) { fprintf(rc, "%s\n", rom_path); fclose(rc); }
+        if (!managed) CacheRomPath(rom_path);
         rom_resolved = 1;
       }
     }
@@ -578,7 +588,7 @@ int main(int argc, char **argv) {
 #ifdef FZERO_MACOS_APP
   /* The shared resolver's cache is executable-relative. Supply our per-user
    * cache explicitly when bypassing the launcher. */
-  if (!rom_resolved && !resolver_rom &&
+  if (!managed && !rom_resolved && !resolver_rom &&
       ReadCachedRomPath(resolver_arg, sizeof(resolver_arg)) &&
       VerifyRom(resolver_arg, expected_sha256))
     resolver_rom = resolver_arg;
@@ -590,7 +600,19 @@ int main(int argc, char **argv) {
     }
     rom_resolved = 1;
   }
-  if (!rom_resolved) {
+  /* The runner reads and writes an executable-relative rom.cfg. In managed
+   * mode use only the host cache, including when Easy Setup is skipped. */
+  if (managed && !rom_resolved) {
+    if (resolver_rom) {
+      if (SDL_strlcpy(rom_path, resolver_rom, sizeof(rom_path)) >= sizeof(rom_path))
+        return 1;
+    } else {
+      if (!ReadCachedRomPath(rom_path, sizeof(rom_path))) rom_path[0] = '\0';
+      while (!rom_path[0] || !VerifyRom(rom_path, expected_sha256)) {
+        if (!snesrecomp_pick_rom_file(rom_path, sizeof(rom_path))) return 1;
+      }
+    }
+  } else if (!rom_resolved) {
     char *la_argv[2] = {(char *)"fzero",
                         (char *)(resolver_rom ? resolver_rom : "")};
     int la_argc = resolver_rom ? 2 : 1;
@@ -606,11 +628,9 @@ int main(int argc, char **argv) {
     return 1;
   }
 #ifdef FZERO_MACOS_APP
-  FILE *cached_rom = fopen("rom.cfg", "w");
-  if (cached_rom) {
-    fprintf(cached_rom, "%s\n", rom_path);
-    fclose(cached_rom);
-  }
+  CacheRomPath(rom_path);
+#else
+  if (managed) CacheRomPath(rom_path);
 #endif
   long rom_size = 0;
   uint8_t *rom = ReadWholeFile(rom_path, &rom_size);

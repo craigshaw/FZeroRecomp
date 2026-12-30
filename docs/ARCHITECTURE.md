@@ -281,11 +281,22 @@ mouse click requests normal main-loop shutdown immediately, including the
 final records save. There is no confirmation. The host adapter extends section
 navigation for Quit and uses the pinned model's section state. A checked patch
 adds the row to a build-local renderer copy; the dependency stays unchanged.
-The launcher and runtime menu share settings. Source builds use
-executable-relative storage;
-the packaged Mac app uses `~/Library/Application Support/FZeroRecomp/` and
-loads assets from its bundle. Save migration in source builds copies a legacy
-save only when the destination is absent and retains the original.
+
+The launcher and runtime menu share settings. Standalone source builds use
+executable-relative storage. The standalone Mac app uses
+`~/Library/Application Support/FZeroRecomp/`
+and loads assets from its bundle. Standalone source builds copy a legacy save
+only when the destination is absent and retain the original.
+
+When RecompLauncher sets a non-empty `RECOMPLAUNCHER_DATA`, the host changes
+to that writable directory before loading settings. Startup stops if the
+directory is invalid or unavailable. This also applies when skipping Easy
+Setup. The host bypasses legacy save copying and the runner's executable-relative
+ROM cache. The save folder stays at `saves/` even if the managed INI contains
+a custom folder. Assets still load from the executable or app bundle.
+The packaged `recomplauncher.json` maps display and volume controls to the
+same `config.ini` as F1. Only `{data}/saves/save.srm` is declared for backup
+and optional cloud sync. RecompLauncher handles accounts and transfers.
 
 The host owns SDL until process exit. It asks the launcher to preserve SDL
 when it destroys its window and GL context, then initialises the game's
@@ -293,7 +304,7 @@ required subsystems. This avoids recreating libdecor's GTK decoration plugin
 on Wayland, which warns if GTK has already been initialised. An exit handler
 calls `SDL_Quit` after normal shutdown, launcher cancellation, or startup failure.
 
-The Linux package also uses executable-relative storage. Its CMake
+The standalone Linux package also uses executable-relative storage. Its CMake
 `FZeroRuntime` install component sets the executable's runtime library path to
 `$ORIGIN/lib`; source builds retain the configured SDL path. The package tool
 copies SDL, named runtime assets and licence notices into a fresh directory.
@@ -386,3 +397,14 @@ SDL_VIDEODRIVER=wayland python3 tests/test_launcher_lifecycle.py \
 It checks Play with 30 frame readbacks, cancellation, and an intentional audio
 startup failure. GTK warnings are fatal; settings and saves use a temporary
 directory. These desktop checks are separate from CTest.
+
+On Windows or Linux, run the following check with a local ROM and a build
+or extracted release. Use `python` and the `.exe` path on Windows.
+
+```sh
+python3 tests/test_managed_data.py build/fzero_recomp "/path/to/F-Zero (USA).sfc"
+```
+
+It runs both storage modes in a temporary directory. Add `--desktop` to test
+the built-in launcher when RecompLauncher skips Easy Setup. The packaging
+scripts check the manifest and program paths in each archive.
