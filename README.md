@@ -94,16 +94,19 @@ The launcher also accepts the same payload with a 512-byte copier header.
 
 ## Download and install
 
-The [0.6.0 release](https://github.com/craigshaw/FZeroRecomp/releases/tag/v0.6.0)
-is available for Linux, Windows, and macOS Apple Silicon. Downloads bundle SDL;
-no compiler or code generation is needed to play. You supply your own
-F-Zero (USA) ROM. The custom save-folder option requires 0.6.0 or later.
+Download [F-Zero Recomp 0.7.0](https://github.com/craigshaw/FZeroRecomp/releases/tag/v0.7.0)
+for Linux, Windows or macOS on Apple Silicon. Each download includes SDL.
+You supply your own F-Zero (USA) ROM. You do not need a compiler to play.
+
+**Compatible with [RecompLauncher](https://recomplauncher.com/game/fzerorecomp?lang=en-GB).**
+Version 0.7.0 supports Easy Setup, Game Settings and optional cloud saves.
+Switching from standalone? [Keep your existing records](#recomplauncher).
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Linux | [Linux x86_64 tar.gz (0.6.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.6.0/FZeroRecomp-v0.6.0-Linux-x64.tar.gz) | glibc 2.38+, `GLIBCXX_3.4.29`, and system graphics/audio libraries; tested on Ubuntu 24.04 with Intel graphics |
-| Windows | [Windows x64 ZIP (0.6.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.6.0/FZeroRecomp-v0.6.0-Windows-x64.zip) | Windows 10/11 x64; Direct3D 12 with Shader Model 6.0 for visual filters |
-| macOS | [Apple Silicon ZIP (0.6.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.6.0/FZeroRecomp-v0.6.0-macOS-arm64.zip) | Apple Silicon (M1 or newer), macOS 13 or newer; Intel Macs are not supported |
+| Linux | [Linux x86_64 tar.gz (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-Linux-x64.tar.gz) | glibc 2.38+, `GLIBCXX_3.4.29`, system graphics and audio libraries. Visual filters require Vulkan. |
+| Windows | [Windows x64 ZIP (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-Windows-x64.zip) | Windows 10/11 x64. Visual filters require Direct3D 12 with Shader Model 6.0. |
+| macOS | [Apple Silicon ZIP (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-macOS-arm64.zip) | Apple Silicon (M1 or newer), macOS 13 or newer. Intel Macs are not supported. |
 
 ### Linux
 
@@ -149,7 +152,7 @@ backs up an existing save as `saves/save.srm.bak` before replacing it.
 
 ### macOS
 
-1. Download `FZeroRecomp-v0.6.0-macOS-arm64.zip` from the release's **Assets**.
+1. Download `FZeroRecomp-v0.7.0-macOS-arm64.zip` from the release's **Assets**.
 2. Extract the ZIP and drag **F-Zero Recomp.app** into **Applications**.
 3. Open the app, select your F-Zero (USA) ROM, and press **Play**.
 
@@ -169,9 +172,8 @@ is kept in `~/Library/Application Support/FZeroRecomp/config.ini` under `[Save]`
 
 ### RecompLauncher
 
-Starting with 0.7.0, [RecompLauncher](https://recomplauncher.com/) supports
-Easy Setup, Game Settings and optional cloud saves for F-Zero Recomp.
-Select your F-Zero (USA) ROM in Easy Setup. Change display settings and
+Open [F-Zero Recomp in RecompLauncher](https://recomplauncher.com/game/fzerorecomp?lang=en-GB)
+and select your F-Zero (USA) ROM in Easy Setup. Change display settings and
 volume in **Game Settings** or press **Esc** or **F1** while playing.
 
 RecompLauncher keeps its own settings and saves. Only `save.srm` is backed up.
@@ -180,8 +182,8 @@ enable cloud saves for this game on each device. Display and audio settings
 stay local. You can still start the game directly with your standalone files
 without a RecompStore account.
 
-**Keep an existing save.** Before upgrading, quit the game and back up
-`saves/save.srm` beside the old executable (on macOS,
+**Switching from standalone to RecompLauncher?** Quit the game and back up
+`saves/save.srm` beside the standalone executable (on macOS,
 `~/Library/Application Support/FZeroRecomp/saves/save.srm`). If you chose
 a custom save folder, use `save.srm` there. With the game closed, copy the
 file to `recompdata/saves/save.srm` inside the RecompLauncher game folder.
