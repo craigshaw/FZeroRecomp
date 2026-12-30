@@ -163,6 +163,8 @@ def main() -> None:
         "Requires Apple Silicon and macOS 13 or newer. No ROM is included.\n"
         "If blocked, use System Settings > Privacy & Security > Open Anyway.\n"
         "https://support.apple.com/en-gb/102445\n\n"
+        "Use the arrow keys to steer, Z to accelerate and X for a Super Jet. Enter is Start.\n"
+        "Press Esc or F1 to open settings or resume play. Select Quit below System to exit.\n"
         "Standalone saves and settings: ~/Library/Application Support/FZeroRecomp/\n"
         "Quit before replacing the app to update. Your data stays in that folder.\n"
         "RecompLauncher keeps separate data in recompdata/ beside the app. With the game closed,\n"

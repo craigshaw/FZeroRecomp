@@ -97,7 +97,7 @@ The launcher also accepts the same payload with a 512-byte copier header.
 The [0.6.0 release](https://github.com/craigshaw/FZeroRecomp/releases/tag/v0.6.0)
 is available for Linux, Windows, and macOS Apple Silicon. Downloads bundle SDL;
 no compiler or code generation is needed to play. You supply your own
-F-Zero (USA) ROM. The custom save-folder option requires 0.6.0.
+F-Zero (USA) ROM. The custom save-folder option requires 0.6.0 or later.
 
 | Platform | Download | Requirements |
 | --- | --- | --- |
@@ -169,12 +169,16 @@ is kept in `~/Library/Application Support/FZeroRecomp/config.ini` under `[Save]`
 
 ### RecompLauncher
 
-In builds with RecompLauncher Game Settings, starting the game from
-RecompLauncher uses separate settings and saves. You can change display
-settings and volume in **Game Settings** or with **F1**. RecompLauncher
-backs up only `save.srm`. To sync it across devices, sign in to the same
-RecompStore account and enable cloud saves for this game on each device.
-Starting the game directly still uses your standalone files.
+Starting with 0.7.0, [RecompLauncher](https://recomplauncher.com/) supports
+Easy Setup, Game Settings and optional cloud saves for F-Zero Recomp.
+Select your F-Zero (USA) ROM in Easy Setup. Change display settings and
+volume in **Game Settings** or press **Esc** or **F1** while playing.
+
+RecompLauncher keeps its own settings and saves. Only `save.srm` is backed up.
+To sync records across devices, sign in to the same RecompStore account and
+enable cloud saves for this game on each device. Display and audio settings
+stay local. You can still start the game directly with your standalone files
+without a RecompStore account.
 
 **Keep an existing save.** Before upgrading, quit the game and back up
 `saves/save.srm` beside the old executable (on macOS,
@@ -290,14 +294,14 @@ Dependency caches stay under ignored `.tools/` and build directories.
 After building, run:
 
 ```powershell
-python tools/package_windows.py --version 0.6.0
+python tools/package_windows.py --version 0.7.0
 ```
 
 The packager runs CTest and GPU presentation checks (brief test windows appear),
 stages only program files and notices, resolves x64 SDL/Visual C++ runtime
 dependencies, and tests ROM rejection with a clean PATH. A GPU supporting the
 filter path is required on the packaging machine. The ZIP and SHA-256 file are
-written under `build-release/v0.6.0-windows-x64/`. Existing output is never
+written under `build-release/v0.7.0-windows-x64/`. Existing output is never
 overwritten; use `--output` to select a new directory for a subsequent build.
 
 To play, extract the entire ZIP to a writable folder and open
@@ -312,12 +316,12 @@ The ZIP contains no ROM, generated C, recordings, or user data.
 From a clean checkout, after building:
 
 ```sh
-python3 tools/package_linux.py --version 0.6.0 \
+python3 tools/package_linux.py --version 0.7.0 \
   --sdl-prefix .tools/sdl3-3.4.16 --source-revision "$(git rev-parse HEAD)"
 ```
 
 The packager runs CTest and relocation checks, then writes a `.tar.gz` and
-SHA-256 file under `build-release/v0.6.0-linux-x64/`. It bundles SDL, assets,
+SHA-256 file under `build-release/v0.7.0-linux-x64/`. It bundles SDL, assets,
 licences, and build metadata. No ROM or user data is included. Existing output
 is refused; use `--output` to select another directory.
 
@@ -447,7 +451,7 @@ SDL3, install its development files and set `SDL3_DIR` to the folder containing
 
 See [architecture](docs/ARCHITECTURE.md) and [dependency patches](docs/SNESRECOMP_PATCHES.md).
 After generation, maintainers can build the Mac release with
-`python3 tools/package_macos.py --version 0.6.0`. This downloads and verifies
+`python3 tools/package_macos.py --version 0.7.0`. This downloads and verifies
 SDL source, builds it for macOS 13, runs CTest, and writes the app, ZIP, and
 checksum under `build-release/`.
 
