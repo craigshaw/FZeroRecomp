@@ -208,8 +208,8 @@ static void TestSidebarQuit(FZeroSettings *settings, SDL_Window *window,
   Key(rt, SDL_SCANCODE_ESCAPE, 1); CHECK(!FZeroRuntimeUiIsOpen(rt));
   Key(rt, SDL_SCANCODE_F1, 1); CHECK(FZeroRuntimeUiIsOpen(rt));
   /* Capture the shared settings menu at wide and compact window sizes. */
-  for (int small = 0; small < 2; ++small) {
-    CHECK(SDL_SetWindowSize(window, small ? 398 : 800, small ? 448 : 700));
+  for (int compact = 0; compact < 2; ++compact) {
+    CHECK(SDL_SetWindowSize(window, compact ? 398 : 800, compact ? 448 : 700));
     SettleWindow(window, renderer);
     for (int frame = 0; frame < 2; ++frame) {
       SDL_SetRenderDrawColor(renderer, 20, 40, 60, 255);
@@ -221,7 +221,7 @@ static void TestSidebarQuit(FZeroSettings *settings, SDL_Window *window,
         CHECK(SDL_SetRenderLogicalPresentation(renderer, 0, 0,
             SDL_LOGICAL_PRESENTATION_DISABLED));
         SDL_Surface *pixels = SDL_RenderReadPixels(renderer, NULL); CHECK(pixels);
-        CHECK(SDL_SaveBMP(pixels, small ? "sidebar-small.bmp" : "sidebar-normal.bmp"));
+        CHECK(SDL_SaveBMP(pixels, compact ? "sidebar-small.bmp" : "sidebar-normal.bmp"));
         SDL_DestroySurface(pixels);
         FZeroRuntimeUiRestoreRendererState(rt, renderer);
       }
@@ -310,7 +310,10 @@ static void TestMenu(void) {
   FZeroSettings s; FZeroSettingsInitDefault(&s);
   /* These transition checks start from the native, unfiltered view. */
   s.fullscreen = s.ignore_aspect = s.widescreen = s.visual_style = 0;
-  SDL_Window *window = SDL_CreateWindow("Synthetic UI test", 768, 672, getenv("FZERO_TEST_GPU") ? 0 : SDL_WINDOW_HIDDEN);
+  /* With keyboard focus, ImGui polls the desktop pointer and overwrites the
+   * synthetic mouse positions in TestSidebarQuit. */
+  SDL_Window *window = SDL_CreateWindow("Synthetic UI test", 768, 672,
+      getenv("FZERO_TEST_GPU") ? SDL_WINDOW_NOT_FOCUSABLE : SDL_WINDOW_HIDDEN);
   CHECK(window);
   /* Exercise the same renderer selection as the game, including GPU runs. */
   FZeroPresentation *presentation = FZeroPresentationCreate(window, false); CHECK(presentation);
