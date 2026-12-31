@@ -97,7 +97,7 @@ def notices(package: Path, sdl: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", required=True, help="For example 0.6.0")
+    parser.add_argument("--version", required=True, help="For example 0.7.1")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
     parser.add_argument("--sdl-prefix", type=Path, required=True, help="SDL installation used by the build")
     parser.add_argument("--source-revision", default="unrecorded", help="Source commit or WIP label supplied by the builder")
@@ -106,7 +106,7 @@ def main() -> None:
     if sys.platform != "linux" or platform.machine() != "x86_64":
         parser.error("Run on Linux x86_64")
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?", args.version):
-        parser.error("Use a version such as 0.6.0 or 0.6.0-rc.1")
+        parser.error("Use a version such as 0.7.1 or 0.7.1-rc.1")
     build, sdl = args.build_dir.resolve(), args.sdl_prefix.resolve()
     release = (args.output or ROOT / "build-release" / f"v{args.version}-linux-x64").resolve()
     if release.exists():
@@ -168,8 +168,9 @@ def main() -> None:
             "selected in the launcher and is recorded in config.ini.\n"
             "Quit before updating. Back up saves/ and settings, replace program files,\n"
             "and retain your personal files. Extract somewhere writable, not /usr.\n\n"
-            "RecompLauncher keeps separate data in recompdata/. With the game closed,\n"
-            "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n\n"
+            "In a RecompLauncher installation, both launch methods use the same settings\n"
+            "and saves in recompdata/. Keep that folder when updating. If you move the\n"
+            "ROM, select it again. Separate standalone saves stay in place.\n\n"
             "This package has not been validated on other distributions.\n"
             "Source: https://github.com/craigshaw/FZeroRecomp\n"
             "Third-party licences are in Licenses/.\n"

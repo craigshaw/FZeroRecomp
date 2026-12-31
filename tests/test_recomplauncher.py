@@ -1,6 +1,6 @@
 """Check the launch contract in a release archive without extracting it."""
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import plistlib
 import sys
 import tarfile
@@ -49,6 +49,18 @@ def check_manifest(data: bytes, program: str) -> None:
     assert start["opens"] == "game"
 
 
+def check_contents(names: list[str], metadata: bytes, archive: Path) -> str:
+    # A bundled cache or save could make a clean install select shared storage.
+    for name in names:
+        path = PurePosixPath(name.lower())
+        assert not path.is_absolute() and ".." not in path.parts, name
+        assert not {"recompdata", "saves", "screenshots", "generated", ".git", ".beads"}.intersection(path.parts), name
+        assert not {".cfg", ".ini", ".sfc", ".smc", ".srm", ".sav", ".pdb", ".obj"}.intersection(path.suffixes), name
+    version = json.loads(metadata)["version"]
+    assert archive.name.startswith(f"FZeroRecomp-v{version}-")
+    return version
+
+
 def check_archive(path: Path) -> None:
     # RecompLauncher unwraps a single enclosing directory, except a Mac app.
     wrapper = "F-Zero Recomp/"
@@ -59,6 +71,8 @@ def check_archive(path: Path) -> None:
                        for name in archive.getnames())
             program = "fzero_recomp"
             assert archive.getmember(wrapper + program).isfile()
+            with archive.extractfile(wrapper + "BuildInfo.json") as data:
+                check_contents(archive.getnames(), data.read(), path)
             with archive.extractfile(wrapper + manifest) as data:
                 check_manifest(data.read(), program)
         return
@@ -68,12 +82,15 @@ def check_archive(path: Path) -> None:
             program = "F-Zero Recomp.app"
             contents = program + "/Contents/"
             info = plistlib.loads(archive.read(contents + "Info.plist"))
+            version = check_contents(archive.namelist(), archive.read(contents + "Resources/BuildInfo.json"), path)
+            assert info["CFBundleVersion"] == info["CFBundleShortVersionString"] == version
             assert contents + "MacOS/" + info["CFBundleExecutable"] in archive.namelist()
             check_manifest(archive.read(manifest), program)
         else:
             assert path.name.endswith("-Windows-x64.zip")
             assert all(name.startswith(wrapper) for name in archive.namelist())
             program = "fzero_recomp.exe"
+            check_contents(archive.namelist(), archive.read(wrapper + "BuildInfo.json"), path)
             assert wrapper + program in archive.namelist()
             check_manifest(archive.read(wrapper + manifest), program)
 

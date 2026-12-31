@@ -8,7 +8,12 @@
 extern "C" {
 #endif
 
-/* Call once at startup if RecompLauncher provides a data directory.
+/* Return the candidate beside the executable or packaged Mac app.
+ * This does not create or enter the folder. */
+bool FZeroAdjacentDataPath(char *path, size_t capacity);
+bool FZeroAbsolutePath(const char *path);
+
+/* Call once for an explicit or verified adjacent data directory.
  * On failure the caller must stop before loading any settings or saves. */
 bool FZeroUseManagedData(const char *path, char *error, size_t capacity);
 bool FZeroSaveIsManaged(void);

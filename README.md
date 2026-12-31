@@ -94,19 +94,15 @@ The launcher also accepts the same payload with a 512-byte copier header.
 
 ## Download and install
 
-Download [F-Zero Recomp 0.7.0](https://github.com/craigshaw/FZeroRecomp/releases/tag/v0.7.0)
+Download [F-Zero Recomp 0.7.1](https://github.com/craigshaw/FZeroRecomp/releases/tag/v0.7.1)
 for Linux, Windows or macOS on Apple Silicon. Each download includes SDL.
 You supply your own F-Zero (USA) ROM. You do not need a compiler to play.
 
-**Compatible with [RecompLauncher](https://recomplauncher.com/game/fzerorecomp?lang=en-GB).**
-Version 0.7.0 supports Easy Setup, Game Settings and optional cloud saves.
-Switching from standalone? [Keep your existing records](#recomplauncher).
-
 | Platform | Download | Requirements |
 | --- | --- | --- |
-| Linux | [Linux x86_64 tar.gz (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-Linux-x64.tar.gz) | glibc 2.38+, `GLIBCXX_3.4.29`, system graphics and audio libraries. Visual filters require Vulkan. |
-| Windows | [Windows x64 ZIP (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-Windows-x64.zip) | Windows 10/11 x64. Visual filters require Direct3D 12 with Shader Model 6.0. |
-| macOS | [Apple Silicon ZIP (0.7.0)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.0/FZeroRecomp-v0.7.0-macOS-arm64.zip) | Apple Silicon (M1 or newer), macOS 13 or newer. Intel Macs are not supported. |
+| Linux | [Linux x86_64 tar.gz (0.7.1)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.1/FZeroRecomp-v0.7.1-Linux-x64.tar.gz) | glibc 2.38+, `GLIBCXX_3.4.29`, system graphics and audio libraries. Visual filters require Vulkan. |
+| Windows | [Windows x64 ZIP (0.7.1)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.1/FZeroRecomp-v0.7.1-Windows-x64.zip) | Windows 10/11 x64. Visual filters require Direct3D 12 with Shader Model 6.0. |
+| macOS | [Apple Silicon ZIP (0.7.1)](https://github.com/craigshaw/FZeroRecomp/releases/download/v0.7.1/FZeroRecomp-v0.7.1-macOS-arm64.zip) | Apple Silicon (M1 or newer), macOS 13 or newer. Intel Macs are not supported. |
 
 ### Linux
 
@@ -118,8 +114,8 @@ Keep `lib/` and `assets/` beside the executable. Vulkan is used for visual
 filters; unsupported GPUs use Original colours and retain widescreen. The
 release includes a `.tar.gz.sha256` checksum file.
 
-Settings and saves stay beside the executable. When updating, quit the game,
-back up your data, and preserve `config.ini`, `keybinds.ini`, `rom.cfg`,
+Standalone settings and saves stay beside the executable. Before updating,
+quit the game, back up your data and preserve `config.ini`, `keybinds.ini`, `rom.cfg`,
 `saves/`, and `screenshots/`. The launcher can select a custom save folder.
 
 ### Windows
@@ -133,8 +129,8 @@ Keep the executable, DLLs, and `assets/` folder together. SDL and the Visual C++
 runtime are included; no separate runtime installation is needed. If the GPU
 cannot run the filters, the game uses Original colours and still supports widescreen.
 
-Settings and saves live beside the executable: `config.ini`, `keybinds.ini`,
-`rom.cfg`, and `saves/save.srm`. Keep that folder writable. To update, quit the
+Standalone settings and saves live beside the executable in `config.ini`,
+`keybinds.ini`, `rom.cfg`, and `saves/save.srm`. Keep that folder writable. To update, quit the
 game, back up these files, and replace the program files with the new download
 while preserving your settings, `saves/`, and `screenshots/` folders. Existing
 settings take precedence over the new first-boot defaults. The release includes
@@ -152,15 +148,15 @@ backs up an existing save as `saves/save.srm.bak` before replacing it.
 
 ### macOS
 
-1. Download `FZeroRecomp-v0.7.0-macOS-arm64.zip` from the release's **Assets**.
+1. Download `FZeroRecomp-v0.7.1-macOS-arm64.zip` from the release's **Assets**.
 2. Extract the ZIP and drag **F-Zero Recomp.app** into **Applications**.
 3. Open the app, select your F-Zero (USA) ROM, and press **Play**.
 
 The app is not signed with an Apple Developer ID or notarised. If macOS blocks
 it, attempt to open it once, then go to **System Settings > Privacy & Security >
-Open Anyway**. See [Apple's instructions](https://support.apple.com/en-gb/102445).
+Open Anyway**.
 
-Saves and settings are stored in `~/Library/Application Support/FZeroRecomp/`.
+Standalone saves and settings are stored in `~/Library/Application Support/FZeroRecomp/`.
 To update, quit the app and replace it with the new download. Keep that data
 folder to preserve your saves. To bring a save from a source build, quit both
 copies and copy `build/saves/save.srm` to `saves/save.srm` in that folder;
@@ -170,25 +166,12 @@ The launcher's Save area can select another folder for `save.srm`. **Default**
 returns to `~/Library/Application Support/FZeroRecomp/saves/`. The folder choice
 is kept in `~/Library/Application Support/FZeroRecomp/config.ini` under `[Save]`.
 
-### RecompLauncher
+**Compatible with [RecompLauncher](https://recomplauncher.com/game/fzerorecomp?lang=en-GB).**
+Select your F-Zero (USA) ROM in Easy Setup, configure your preferences and play.
+Optional cloud saves keep your records in sync across devices.
 
-Open [F-Zero Recomp in RecompLauncher](https://recomplauncher.com/game/fzerorecomp?lang=en-GB)
-and select your F-Zero (USA) ROM in Easy Setup. Change display settings and
-volume in **Game Settings** or press **Esc** or **F1** while playing.
-
-RecompLauncher keeps its own settings and saves. Only `save.srm` is backed up.
-To sync records across devices, sign in to the same RecompStore account and
-enable cloud saves for this game on each device. Display and audio settings
-stay local. You can still start the game directly with your standalone files
-without a RecompStore account.
-
-**Switching from standalone to RecompLauncher?** Quit the game and back up
-`saves/save.srm` beside the standalone executable (on macOS,
-`~/Library/Application Support/FZeroRecomp/saves/save.srm`). If you chose
-a custom save folder, use `save.srm` there. With the game closed, copy the
-file to `recompdata/saves/save.srm` inside the RecompLauncher game folder.
-Create the folders if needed. Keep a copy of any destination save before
-replacing it. The game does not copy or merge these saves automatically.
+You can also launch F-Zero Recomp directly from your RecompLauncher
+installation using the same settings and saves.
 
 ## Build from source
 
@@ -296,14 +279,14 @@ Dependency caches stay under ignored `.tools/` and build directories.
 After building, run:
 
 ```powershell
-python tools/package_windows.py --version 0.7.0
+python tools/package_windows.py --version 0.7.1
 ```
 
 The packager runs CTest and GPU presentation checks (brief test windows appear),
 stages only program files and notices, resolves x64 SDL/Visual C++ runtime
 dependencies, and tests ROM rejection with a clean PATH. A GPU supporting the
 filter path is required on the packaging machine. The ZIP and SHA-256 file are
-written under `build-release/v0.7.0-windows-x64/`. Existing output is never
+written under `build-release/v0.7.1-windows-x64/`. Existing output is never
 overwritten; use `--output` to select a new directory for a subsequent build.
 
 To play, extract the entire ZIP to a writable folder and open
@@ -318,12 +301,12 @@ The ZIP contains no ROM, generated C, recordings, or user data.
 From a clean checkout, after building:
 
 ```sh
-python3 tools/package_linux.py --version 0.7.0 \
+python3 tools/package_linux.py --version 0.7.1 \
   --sdl-prefix .tools/sdl3-3.4.16 --source-revision "$(git rev-parse HEAD)"
 ```
 
 The packager runs CTest and relocation checks, then writes a `.tar.gz` and
-SHA-256 file under `build-release/v0.7.0-linux-x64/`. It bundles SDL, assets,
+SHA-256 file under `build-release/v0.7.1-linux-x64/`. It bundles SDL, assets,
 licences, and build metadata. No ROM or user data is included. Existing output
 is refused; use `--output` to select another directory.
 
@@ -375,9 +358,8 @@ The launcher lists Esc/F1 for settings, F12 for screenshots,
 F for the FPS readout, and the menu action for quitting. The FPS shortcut
 can be rebound; the other shortcuts are fixed.
 
-**F12** saves a timestamped PNG to `screenshots/` beside the executable (packaged
-Mac app: `~/Library/Application Support/FZeroRecomp/screenshots/`). You can also
-choose **System → Take Screenshot (F12)** in the in-game settings, including with
+**F12** saves a timestamped PNG in the `screenshots/` folder alongside your settings.
+You can also choose **System → Take Screenshot (F12)** in the settings, including with
 a gamepad. On Mac keyboards configured for media keys, use **Fn+F12**.
 The fixed shortcut works during gameplay and while settings are open. Captures
 include the visual style and game HUD at the window's pixel resolution, after
@@ -393,8 +375,9 @@ By default, SRAM is saved to `saves/save.srm` when records change and on normal
 exit. Close the game before renaming a settings file to restore its defaults; leave the
 save file in place.
 
-The launcher can select an existing save folder. Import, Clear, normal writes,
-backups, and recovery files then use that folder. Changing folders does not
+In standalone installations, the launcher can select an existing save folder.
+Import, Clear, normal writes, backups, and recovery files then use that folder.
+Changing folders does not
 move or delete the old save. Import it into the new folder if needed. If the
 selected folder is unavailable, the game disables saving for that session
 instead of writing to the default folder. For cloud-synced folders, quit the
@@ -437,13 +420,12 @@ The previous valid save is kept as `save.srm.bak` in the selected folder.
 Damaged or unrecognised data is preserved there in a numbered
 `save.srm.recovery-*` file before repair. A
 newer extension version disables saving for that session to protect the file.
-See [the records format](docs/RECORDS_EXTENSION.md) for storage and recovery
-limits.
 
-To combine records from two saves, use the standalone
-[command-line save merge tool](docs/SAVE_MERGE.md). It writes a new save with
-Primary's non-record data and the fastest distinct times from both inputs.
-It requires Python 3.11 or newer and does not change either input file.
+To combine records from two saves, close the game and run
+`python tools/merge_saves.py primary.srm secondary.srm merged.srm` from the
+source directory with Python 3.11 or newer. Use a new output filename.
+The tool keeps the first save's non-record data and the fastest distinct
+times from both saves. Both input files stay unchanged.
 
 If the ROM is rejected, check its region, size, and hash. If CMake cannot find
 SDL3, install its development files and set `SDL3_DIR` to the folder containing
@@ -451,9 +433,9 @@ SDL3, install its development files and set `SDL3_DIR` to the folder containing
 
 ## Development
 
-See [architecture](docs/ARCHITECTURE.md) and [dependency patches](docs/SNESRECOMP_PATCHES.md).
+Keep both submodules at the revisions pinned by the project.
 After generation, maintainers can build the Mac release with
-`python3 tools/package_macos.py --version 0.7.0`. This downloads and verifies
+`python3 tools/package_macos.py --version 0.7.1`. This downloads and verifies
 SDL source, builds it for macOS 13, runs CTest, and writes the app, ZIP, and
 checksum under `build-release/`.
 
@@ -489,7 +471,7 @@ documentation under the maintainer's direction and review.
 
 Built on [snesrecomp](https://github.com/RetroPortingToolKit/snesrecomp),
 [recomp-ui](https://github.com/mstan/recomp-ui), and the projects credited by
-those dependencies. See [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+those dependencies. Each download includes third-party licence notices.
 
 Original code in this repository uses the [PolyForm Noncommercial License 1.0.0](LICENSE).
 

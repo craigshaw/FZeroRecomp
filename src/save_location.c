@@ -21,7 +21,7 @@ static char save_file[FZERO_SAVE_PATH_CAPACITY] = "saves/save.srm";
 static bool is_default = true;
 static bool managed;
 
-static bool Absolute(const char *path) {
+bool FZeroAbsolutePath(const char *path) {
     if (path[0] == '/') return true;
 #ifdef _WIN32
     if (path[0] == '\\' && path[1] == '\\') return true;
@@ -34,27 +34,40 @@ static bool Absolute(const char *path) {
 
 bool FZeroSaveIsManaged(void) { return managed; }
 
+bool FZeroAdjacentDataPath(char *path, size_t capacity) {
+    const char *base = SDL_GetBasePath();
+    if (!base) return false;
+#ifdef FZERO_MACOS_APP
+    /* SDL uses <app>/Contents/Resources/ for the packaged app. */
+    const char *leaf = "../../../recompdata";
+#else
+    const char *leaf = "recompdata";
+#endif
+    int length = SDL_snprintf(path, capacity, "%s%s", base, leaf);
+    return length > 0 && (size_t)length < capacity;
+}
+
 bool FZeroUseManagedData(const char *path, char *error, size_t capacity) {
     /* All host writes use relative names. The launcher creates this directory
      * before starting us. Never fall back to the standalone data root. */
     bool entered = false;
 #ifdef _WIN32
     wchar_t wide[FZERO_SAVE_PATH_CAPACITY];
-    if (Absolute(path) && path[0] != '/' &&
+    if (FZeroAbsolutePath(path) && path[0] != '/' &&
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, wide, SDL_arraysize(wide)))
         entered = _wchdir(wide) == 0;
 #else
-    entered = Absolute(path) && chdir(path) == 0;
+    entered = FZeroAbsolutePath(path) && chdir(path) == 0;
 #endif
     if (!entered) {
-        SDL_snprintf(error, capacity, "Cannot open RECOMPLAUNCHER_DATA. Check the game data folder.");
+        SDL_snprintf(error, capacity, "Cannot open the RecompLauncher data folder. Check RECOMPLAUNCHER_DATA or recompdata.");
         return false;
     }
     char probe[80];
     SDL_snprintf(probe, sizeof(probe), ".fzero-write-%llu", (unsigned long long)SDL_GetTicksNS());
     FILE *out = fopen(probe, "wbx");
     if (!out || fclose(out) != 0 || remove(probe) != 0) {
-        SDL_snprintf(error, capacity, "Cannot write to RECOMPLAUNCHER_DATA. Check folder permissions.");
+        SDL_snprintf(error, capacity, "Cannot write to the RecompLauncher data folder. Check folder permissions.");
         return false;
     }
     managed = true;
@@ -66,7 +79,7 @@ static bool Set(const char *selected, char *error, size_t capacity) {
     const char *next = selected[0] ? selected : "saves";
     size_t length = strlen(next);
     if (length >= sizeof(folder) || strchr(next, '\n') || strchr(next, '\r') ||
-        (selected[0] && !Absolute(selected))) {
+        (selected[0] && !FZeroAbsolutePath(selected))) {
         SDL_snprintf(error, capacity, "Select an absolute folder path without line breaks.");
         return false;
     }

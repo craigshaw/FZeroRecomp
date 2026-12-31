@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(fzero_recomp C CXX)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" FZERO_MANIFEST)
+string(JSON FZERO_VERSION GET "${FZERO_MANIFEST}" version-string)
+project(fzero_recomp VERSION ${FZERO_VERSION} LANGUAGES C CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS vcpkg.json)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
@@ -71,6 +74,12 @@ if(NOT MSVC)
         -w $<$<COMPILE_LANGUAGE:C>:-Wno-implicit-function-declaration>)
 endif()
 target_link_libraries(fzero_recomp PRIVATE ${SNESRECOMP_RUNNER_LIBRARIES})
+
+if(WIN32)
+    enable_language(RC)
+    configure_file(src/version.rc.in version.rc @ONLY)
+    target_sources(fzero_recomp PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/version.rc")
+endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     # Keep source builds on their configured SDL path. Only the installed copy

@@ -342,20 +342,40 @@ static uint8_t *ReadWholeFile(const char *path, long *size_out) {
   return buf;
 }
 
-/* rom.cfg is relative to the selected data root. */
-static int ReadCachedRomPath(char *out, size_t cap) {
+/* Read a single path without changing directory or accepting a truncated path. */
+static bool ReadRomCache(const char *file, char *out, size_t cap) {
   out[0] = '\0';
-  FILE *f = fopen("rom.cfg", "r");
-  if (!f) return 0;
-  int ok = 0;
-  if (fgets(out, (int)cap, f)) {
-    size_t l = strlen(out);
-    while (l && (out[l - 1] == '\n' || out[l - 1] == '\r')) out[--l] = '\0';
-    ok = (l > 0);
-  }
-  fclose(f);
-  if (!ok) out[0] = '\0';
-  return ok;
+  SDL_PathInfo info;
+  char bytes[1024 + 2];
+  if (!SDL_GetPathInfo(file, &info) || info.type != SDL_PATHTYPE_FILE ||
+      !info.size || info.size > sizeof(bytes)) return false;
+  SDL_IOStream *in = SDL_IOFromFile(file, "rb");
+  if (!in) return false;
+  size_t n = SDL_ReadIO(in, bytes, sizeof(bytes));
+  SDL_CloseIO(in);
+  if (n != info.size) return false;
+  while (n && (bytes[n - 1] == '\r' || bytes[n - 1] == '\n')) --n;
+  if (!n || n >= cap || memchr(bytes, 0, n) ||
+      memchr(bytes, '\r', n) || memchr(bytes, '\n', n)) return false;
+  memcpy(out, bytes, n);
+  out[n] = '\0';
+  return true;
+}
+
+/* A ROM reference is not an import. If it goes stale, keep recognised
+ * records in their original folder and let the player choose the ROM again. */
+static bool SharedInstallation(const char *dir, const uint8 expected[32]) {
+  char file[FZERO_SAVE_PATH_CAPACITY], cached[1024];
+  if (strlen(dir) + sizeof("/saves/save.srm") > sizeof(file)) return false;
+  SDL_snprintf(file, sizeof(file), "%s/rom.cfg", dir);
+  SDL_PathInfo info;
+  if (ReadRomCache(file, cached, sizeof(cached)) && FZeroAbsolutePath(cached) &&
+      SDL_GetPathInfo(cached, &info) && info.type == SDL_PATHTYPE_FILE &&
+      (info.size == 524288 || info.size == 524288 + 512) &&
+      snesrecomp_rom_match_sha256(cached, (const uint8 (*)[32])expected, 1) == 0)
+    return true;
+  SDL_snprintf(file, sizeof(file), "%s/saves/save.srm", dir);
+  return FZeroSaveRecognised(file);
 }
 
 static void CacheRomPath(const char *path) {
@@ -438,8 +458,14 @@ int main(int argc, char **argv) {
   rom_path[0] = '\0';
   int rom_resolved = 0;
 
+  /* Storage ownership is independent of the launcher's positional ROM
+   * argument. Probe before considering a working-directory ROM or legacy save. */
+  char adjacent[FZERO_SAVE_PATH_CAPACITY];
   const char *managed_dir = SDL_getenv("RECOMPLAUNCHER_DATA");
-  bool managed = managed_dir && *managed_dir;
+  if (!managed_dir || !*managed_dir)
+    managed_dir = FZeroAdjacentDataPath(adjacent, sizeof(adjacent)) &&
+                  SharedInstallation(adjacent, expected_sha256) ? adjacent : NULL;
+  bool managed = managed_dir != NULL;
   /* Read keybinds.ini after choosing the data root below. */
   FZeroKeyBindsDefaults(g_key_bind, SDL_NUM_SCANCODES);
 
@@ -507,8 +533,8 @@ int main(int argc, char **argv) {
    * can still pick a ROM. */
   if (want_launcher && settings.skip_launcher) {
     char cached[1024];
-    if (ReadCachedRomPath(cached, sizeof(cached)) &&
-        VerifyRom(cached, expected_sha256)) {
+    if (ReadRomCache("rom.cfg", cached, sizeof(cached)) &&
+        snesrecomp_rom_match_sha256(cached, &expected_sha256, 1) == 0) {
       snprintf(rom_path, sizeof(rom_path), "%s", cached);
       rom_resolved = 1;
       want_launcher = 0;
@@ -520,7 +546,7 @@ int main(int argc, char **argv) {
     FZeroLauncherSettingsBegin(&settings, &ls);
 
     char init_rom[1024] = "";
-    if (!ReadCachedRomPath(init_rom, sizeof(init_rom)) && resolver_rom)
+    if (!ReadRomCache("rom.cfg", init_rom, sizeof(init_rom)) && resolver_rom)
       snprintf(init_rom, sizeof(init_rom), "%s", resolver_rom);
 
     RecompLauncherCGameInfo gi;
@@ -589,12 +615,12 @@ int main(int argc, char **argv) {
   /* The shared resolver's cache is executable-relative. Supply our per-user
    * cache explicitly when bypassing the launcher. */
   if (!managed && !rom_resolved && !resolver_rom &&
-      ReadCachedRomPath(resolver_arg, sizeof(resolver_arg)) &&
+      ReadRomCache("rom.cfg", resolver_arg, sizeof(resolver_arg)) &&
       VerifyRom(resolver_arg, expected_sha256))
     resolver_rom = resolver_arg;
 #endif
   if (!rom_resolved && headless && !resolver_rom) {
-    if (!ReadCachedRomPath(rom_path, sizeof(rom_path))) {
+    if (!ReadRomCache("rom.cfg", rom_path, sizeof(rom_path))) {
       fprintf(stderr, "No ROM supplied or cached for the bounded run\n");
       return 1;
     }
@@ -607,7 +633,7 @@ int main(int argc, char **argv) {
       if (SDL_strlcpy(rom_path, resolver_rom, sizeof(rom_path)) >= sizeof(rom_path))
         return 1;
     } else {
-      if (!ReadCachedRomPath(rom_path, sizeof(rom_path))) rom_path[0] = '\0';
+      ReadRomCache("rom.cfg", rom_path, sizeof(rom_path));
       while (!rom_path[0] || !VerifyRom(rom_path, expected_sha256)) {
         if (!snesrecomp_pick_rom_file(rom_path, sizeof(rom_path))) return 1;
       }

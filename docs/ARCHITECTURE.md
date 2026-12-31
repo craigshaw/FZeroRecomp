@@ -282,21 +282,45 @@ final records save. There is no confirmation. The host adapter extends section
 navigation for Quit and uses the pinned model's section state. A checked patch
 adds the row to a build-local renderer copy; the dependency stays unchanged.
 
-The launcher and runtime menu share settings. Standalone source builds use
-executable-relative storage. The standalone Mac app uses
-`~/Library/Application Support/FZeroRecomp/`
-and loads assets from its bundle. Standalone source builds copy a legacy save
-only when the destination is absent and retain the original.
+### Startup and player data
 
-When RecompLauncher sets a non-empty `RECOMPLAUNCHER_DATA`, the host changes
-to that writable directory before loading settings. Startup stops if the
-directory is invalid or unavailable. This also applies when skipping Easy
-Setup. The host bypasses legacy save copying and the runner's executable-relative
-ROM cache. The save folder stays at `saves/` even if the managed INI contains
-a custom folder. Assets still load from the executable or app bundle.
+The launcher and runtime menu share one data directory. The host selects it
+before loading settings, seeding key bindings or checking for legacy saves.
+
+1. A non-empty `RECOMPLAUNCHER_DATA` selects that absolute directory, including
+   on first use and when Easy Setup is skipped.
+2. Otherwise the host probes `recompdata/` beside the executable on Windows,
+   Linux and source builds. In the Mac release it looks beside the app, three
+   levels above SDL's `Contents/Resources/` base. The working directory does
+   not affect this check. The host verifies the absolute path in `rom.cfg`
+   against the USA payload SHA-256, allowing a 512-byte copier header.
+   If the ROM is missing or invalid, a 2 KB `saves/save.srm` with a valid
+   F-Zero legacy block or records extension also identifies the installation.
+   The probe never repairs or writes a save. A folder name, generic settings
+   or an unverified ROM path alone do not select shared storage.
+3. Otherwise standalone builds use the executable directory or, for the
+   packaged Mac app, `~/Library/Application Support/FZeroRecomp/`. Only
+   standalone builds use custom save folders. Outside the Mac app the existing
+   legacy save copy runs only if the destination is absent and keeps the source.
+
+Both managed cases require a writable directory. Failure stops startup.
+They share `config.ini`, `keybinds.ini`, `rom.cfg`, screenshots and the entire
+`saves/save.srm`, including extended records. The host bypasses legacy copying,
+the runner's executable-relative ROM cache and any custom save folder setting.
+The launcher locks folder selection. No data moves between the two roots.
+Assets still load from the executable or app bundle.
+
+Storage selection does not skip the native launcher. A direct start honours
+Skip Launcher only with a verified ROM. If it moved, the player can select
+it again or cancel without changing records. RecompLauncher supplies its
+Easy Setup selection as a positional argument and starts the game directly.
+That argument takes priority and refreshes the shared cache after validation.
+Changing the cache does not change the external launcher's Easy Setup input.
 The packaged `recomplauncher.json` maps display and volume controls to the
 same `config.ini` as F1. Only `{data}/saves/save.srm` is declared for backup
 and optional cloud sync. RecompLauncher handles accounts and transfers.
+
+### SDL and launcher lifecycle
 
 The host owns SDL until process exit. It asks the launcher to preserve SDL
 when it destroys its window and GL context, then initialises the game's
@@ -405,6 +429,10 @@ or extracted release. Use `python` and the `.exe` path on Windows.
 python3 tests/test_managed_data.py build/fzero_recomp "/path/to/F-Zero (USA).sfc"
 ```
 
-It runs both storage modes in a temporary directory. Add `--desktop` to test
-the built-in launcher when RecompLauncher skips Easy Setup. The packaging
-scripts check the manifest and program paths in each archive.
+The test uses disposable standalone, custom and managed folders. It checks
+path priority, invalid installations, a moved ROM and legacy saves. Add
+`--desktop` for Play, Skip Launcher, cancellation and direct game starts.
+On macOS, use a disposable account and run the extracted app with
+`recompdata/` beside it. Check that the bundle and standalone Application
+Support files stay unchanged when using shared data. The packaging scripts
+check the manifest, layout, version and absence of player files in each archive.

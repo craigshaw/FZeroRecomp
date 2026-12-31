@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build an Apple Silicon release ZIP. Run after normal ROM code generation.
 
-Usage: python3 tools/package_macos.py --version 0.1.0
+Usage: python3 tools/package_macos.py --version 0.7.1
 Requires macOS, Python 3.11+, CMake, Ninja, Apple Command Line Tools and network
 access for the checksum-pinned SDL source. Output stays under ignored build*/.
 An existing output directory is never replaced. No ROM or user data is staged.
@@ -77,7 +77,7 @@ def main() -> None:
                         help="New output directory; defaults to build-release/vVERSION")
     args = parser.parse_args()
     if sys.platform != "darwin" or not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("Run on macOS with a numeric version such as 0.1.0")
+        parser.error("Run on macOS with a numeric version such as 0.7.1")
     if not list((ROOT / "generated").glob("bank*_v2.c")):
         parser.error("Generate game C first using the README instructions")
     release = (args.output or ROOT / "build-release" / f"v{args.version}").resolve()
@@ -167,8 +167,9 @@ def main() -> None:
         "Press Esc or F1 to open settings or resume play. Select Quit below System to exit.\n"
         "Standalone saves and settings: ~/Library/Application Support/FZeroRecomp/\n"
         "Quit before replacing the app to update. Your data stays in that folder.\n"
-        "RecompLauncher keeps separate data in recompdata/ beside the app. With the game closed,\n"
-        "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n"
+        "In a RecompLauncher installation, both launch methods use the same settings\n"
+        "and saves in recompdata/. Keep that folder when updating. If you move the\n"
+        "ROM, select it again. Separate standalone saves stay in place.\n\n"
         "Instructions and source: https://github.com/craigshaw/FZeroRecomp\n"
         "Third-party licences are in the Licenses folder beside this file.\n"
         "Required Notice: Copyright (c) 2026 Craig Shaw\n"

@@ -20,8 +20,15 @@ int main(void) {
     for(unsigned i=0;i<sizeof(paths)/sizeof(*paths);++i)SDL_RemovePath(paths[i]);
     uint8_t a[2048]={0},b[2048],loaded[2048];char message[384];FZeroRecords records;
     CHECK(FZeroSaveLoad(loaded,message,sizeof(message)) && !message[0]);
+    CHECK(!FZeroSaveRecognised(paths[0]));
+    CHECK(SDL_SaveFile(paths[0],a,sizeof(a)) && !FZeroSaveRecognised(paths[0]));
     memcpy(a,"FZERO",5);memcpy(a+507,"FZERO",5); /* Valid empty invented legacy block. */
+    CHECK(SDL_SaveFile(paths[0],a,sizeof(a)) && FZeroSaveRecognised(paths[0]));
     FZeroRecordsInit(&records);CHECK(FZeroRecordsEncode(&records,a));
+    memcpy(b,a,2048);b[0]=0; /* Intact extension still identifies this save. */
+    CHECK(SDL_SaveFile(paths[0],b,sizeof(b)) && FZeroSaveRecognised(paths[0]));
+    CHECK(SDL_SaveFile(paths[0],a,512) && !FZeroSaveRecognised(paths[0]));
+    CHECK(SDL_RemovePath(paths[0]));
     CHECK(FZeroSaveWrite(a,message,sizeof(message)));
     CHECK(FZeroSaveLoad(loaded,message,sizeof(message)) && !memcmp(a,loaded,2048));
     memcpy(b,a,2048);FZeroRecordsInsert(&records,3,2,10000,2000);CHECK(FZeroRecordsEncode(&records,b));

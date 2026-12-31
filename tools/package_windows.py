@@ -1,6 +1,6 @@
 """Stage, verify, and ZIP a native Windows Release build (no ROM or user data).
 
-Run build.ps1 first, then python tools/package_windows.py --version 0.1.0.
+Run build.ps1 first, then python tools/package_windows.py --version 0.7.1.
 Requires the build's Visual Studio tools and a GPU supporting the shader path.
 """
 from __future__ import annotations
@@ -66,7 +66,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="New release output directory")
     args = parser.parse_args()
     if sys.platform != "win32" or not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("Run on Windows with a numeric version such as 0.1.0")
+        parser.error("Run on Windows with a numeric version such as 0.7.1")
     build = args.build_dir.resolve()
     release = (args.output or ROOT / "build-release" / f"v{args.version}-windows-x64").resolve()
     if release.exists():
@@ -156,8 +156,9 @@ def main() -> None:
         "rom.cfg, and saves/save.srm. Keep the whole folder writable.\n"
         "Quit before updating. Back up saves/ and your settings, then replace\n"
         "program files with the new release, preserving those personal files.\n\n"
-        "RecompLauncher keeps separate data in recompdata/. With the game closed,\n"
-        "copy an existing save to recompdata/saves/save.srm. Back up both files first.\n\n"
+        "In a RecompLauncher installation, both launch methods use the same settings\n"
+        "and saves in recompdata/. Keep that folder when updating. If you move the\n"
+        "ROM, select it again. Separate standalone saves stay in place.\n\n"
         "Source and instructions: https://github.com/craigshaw/FZeroRecomp\n"
         "Third-party licences are in Licenses/.\n"
         "Required Notice: Copyright (c) 2026 Craig Shaw\n"

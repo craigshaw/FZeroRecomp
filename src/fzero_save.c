@@ -4,6 +4,21 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+bool FZeroSaveRecognised(const char *path) {
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(path, &info) || info.type != SDL_PATHTYPE_FILE ||
+        info.size != FZERO_SAVE_SIZE) return false;
+    SDL_IOStream *file = SDL_IOFromFile(path, "rb");
+    if (!file) return false;
+    uint8_t save[FZERO_SAVE_SIZE];
+    size_t count = SDL_ReadIO(file, save, sizeof(save));
+    SDL_CloseIO(file);
+    if (count != sizeof(save)) return false;
+    FZeroRecords records;
+    return FZeroRecordsLegacyValid(save) ||
+           FZeroRecordsDecode(&records, save, NULL) == FZERO_RECORDS_VALID;
+}
+
 static bool EmptyTail(const uint8_t *save) {
     bool zero=true,ff=true;
     for(unsigned i=512;i<2048;++i) {zero&=save[i]==0;ff&=save[i]==255;}
