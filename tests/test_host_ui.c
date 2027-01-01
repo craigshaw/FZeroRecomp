@@ -191,6 +191,83 @@ static void TestGuideMenu(FZeroSettings *settings, SDL_Window *window,
   FZeroRuntimeUiDestroy(rt);
 }
 
+static Uint8 MenuRed(SDL_Surface *pixels, int x, int y) {
+  Uint8 r, g, b, a;
+  CHECK(SDL_ReadSurfacePixel(pixels, x, y, &r, &g, &b, &a));
+  return r;
+}
+
+static void TestMenuScaling(FZeroRuntimeUi *rt, SDL_Window *window,
+                           SDL_Renderer *renderer, FZeroImGui *ig) {
+  /* Real desktops can constrain large windows. Use the headless SDL renderer
+   * to resize the same open menu across the full range in both directions. */
+  if (strcmp(SDL_GetCurrentVideoDriver(), "dummy")) return;
+  static const struct { int w, h, panel_w, panel_h; } cases[] = {
+    {1920, 1080, 1170, 1008}, {3840, 2160, 2340, 2016},
+    {1280, 720, 780, 672}, {5120, 1440, 1560, 1344},
+    {2560, 2304, 2340, 2040}, {1920, 1080, 1170, 1008},
+  };
+  int old_w, old_h;
+  CHECK(SDL_GetWindowSize(window, &old_w, &old_h));
+  for (size_t i = 0; i < SDL_arraysize(cases); ++i) {
+    int w = cases[i].w, h = cases[i].h;
+    int left = (w - cases[i].panel_w) / 2, top = (h - cases[i].panel_h) / 2;
+    float scale = cases[i].panel_w / 780.0f;
+    CHECK(SDL_SetWindowSize(window, w, h));
+    SettleWindow(window, renderer);
+    /* Establish the pointer at (0, 0) and settle the new layout. */
+    SDL_Event mouse = {0};
+    mouse.type = SDL_EVENT_MOUSE_MOTION;
+    mouse.motion.windowID = SDL_GetWindowID(window);
+    fzero_imgui_process_event(ig, &mouse);
+    fzero_imgui_render_overlay(ig, rt, renderer, 0, 0);
+    CHECK(SDL_RenderPresent(renderer));
+    FZeroRuntimeUiSelectQuit(rt, 0);
+    mouse.motion.x = (float)(left + cases[i].panel_w / 10);
+    mouse.motion.y = top + 300.0f * scale; /* Inside the Quit row. */
+    fzero_imgui_process_event(ig, &mouse);
+    SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+    SDL_RenderClear(renderer);
+    fzero_imgui_render_overlay(ig, rt, renderer, 0, 0);
+    CHECK(!SDL_RenderViewportSet(renderer));
+    CHECK(SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED));
+    SDL_Surface *pixels = SDL_RenderReadPixels(renderer, NULL); CHECK(pixels);
+    CHECK(pixels->w == w && pixels->h == h);
+    /* The dark panel must start and end at the expected margins. */
+    Uint8 outside = MenuRed(pixels, 0, 0);
+    CHECK(MenuRed(pixels, left - 4, h/2) == outside);
+    CHECK(MenuRed(pixels, left + 4, h/2) < outside);
+    CHECK(MenuRed(pixels, w - left - 4, h/2) < outside);
+    CHECK(MenuRed(pixels, w - left + 4, h/2) == outside);
+    CHECK(MenuRed(pixels, w/2, top - 4) == outside);
+    CHECK(MenuRed(pixels, w/2, top + 4) < outside);
+    CHECK(MenuRed(pixels, w/2, h - top - 4) < outside);
+    CHECK(MenuRed(pixels, w/2, h - top + 4) == outside);
+    /* Count rows of ink in the title. Allow for both Lato and the fallback. */
+    int title_rows = 0;
+    for (int y = top + (int)(22 * scale); y < top + 46 * scale; ++y) {
+      for (int x = left + (int)(24 * scale); x < left + 90 * scale; ++x) {
+        if (MenuRed(pixels, x, y) > 80) {
+          ++title_rows;
+          break;
+        }
+      }
+    }
+    CHECK(title_rows >= 9 * scale && title_rows <= 18 * scale);
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+    if (w == 3840) CHECK(SDL_SavePNG(pixels, "sidebar-4k.png"));
+    if (i == 0) CHECK(SDL_SavePNG(pixels, "sidebar-1080p.png"));
+#endif
+    SDL_DestroySurface(pixels);
+    FZeroRuntimeUiRestoreRendererState(rt, renderer);
+    CHECK(SDL_RenderPresent(renderer));
+    CHECK(FZeroRuntimeUiQuitIsSelected(rt) && !FZeroRuntimeUiQuitRequested(rt));
+  }
+  FZeroRuntimeUiSelectQuit(rt, 0);
+  CHECK(SDL_SetWindowSize(window, old_w, old_h));
+  SettleWindow(window, renderer);
+}
+
 static void TestSidebarQuit(FZeroSettings *settings, SDL_Window *window,
                             SDL_Renderer *renderer, SDL_Texture *texture,
                             FZeroImGui *ig) {
@@ -305,6 +382,139 @@ static void TestSidebarQuit(FZeroSettings *settings, SDL_Window *window,
   FZeroRuntimeUiDestroy(rt);
 }
 
+/* Both fonts must leave clear space between the hint or status and Resume. */
+static void CheckMenuFooter(SDL_Surface *pixels, int top, int gap_x) {
+  int left = 0, right = 0;
+  for (int y = top; y < top + 18; ++y) {
+    for (int x = 0; x < pixels->w; ++x) {
+      if (MenuRed(pixels, x, y) <= 80) continue;
+      if (x < gap_x) ++left;
+      else if (x >= gap_x + 8) ++right;
+      else CHECK(0 && "text overlaps the gap before Resume");
+    }
+  }
+  CHECK(left > 0 && right > 0);
+}
+
+static void MenuFrame(FZeroImGui *ig, FZeroRuntimeUi *rt, SDL_Renderer *renderer,
+                      const char *capture) {
+  SDL_SetRenderDrawColor(renderer, 20, 40, 60, 255);
+  SDL_RenderClear(renderer);
+  fzero_imgui_render_overlay(ig, rt, renderer, 1, 60.0);
+  if (capture) {
+    CHECK(SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED));
+    SDL_Surface *pixels = SDL_RenderReadPixels(renderer, NULL); CHECK(pixels);
+    CHECK(SDL_SaveBMP(pixels, capture));
+    if (pixels->w == 256 && pixels->h == 224) CheckMenuFooter(pixels, 196, 174);
+    if (pixels->w == 398 && pixels->h == 448) CheckMenuFooter(pixels, 409, 301);
+    SDL_DestroySurface(pixels);
+    FZeroRuntimeUiRestoreRendererState(rt, renderer);
+  }
+  CHECK(SDL_RenderPresent(renderer));
+}
+
+static void MenuClick(FZeroImGui *ig, FZeroRuntimeUi *rt, SDL_Window *window,
+                      SDL_Renderer *renderer, float x, float y) {
+  SDL_Event e = {0};
+  e.type = SDL_EVENT_MOUSE_MOTION;
+  e.motion.windowID = SDL_GetWindowID(window);
+  e.motion.x = x; e.motion.y = y;
+  fzero_imgui_process_event(ig, &e);
+  MenuFrame(ig, rt, renderer, NULL);
+  for (int down = 1; down >= 0; --down) {
+    e.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+    e.button.windowID = SDL_GetWindowID(window);
+    e.button.button = SDL_BUTTON_LEFT; e.button.down = down;
+    e.button.x = x; e.button.y = y;
+    fzero_imgui_process_event(ig, &e);
+    MenuFrame(ig, rt, renderer, NULL);
+  }
+}
+
+static void TestSmallWindows(SDL_Window *window, SDL_Renderer *renderer,
+                             SDL_Texture *texture) {
+  FZeroImGui *ig = fzero_imgui_create(window, renderer); CHECK(ig);
+  const char *captures[] = {"menu-original.bmp", "menu-wide.bmp", "menu-ultra.bmp"};
+  for (int aspect = 0; aspect < 3; ++aspect) {
+    FZeroSettings s; FZeroSettingsInitDefault(&s);
+    s.fullscreen = 0; s.window_scale = 1; s.widescreen = aspect;
+    int width = FZeroDisplayWidth(aspect);
+    CHECK(SDL_SetWindowSize(window, width, 224)); SettleWindow(window, renderer);
+    FZeroRuntimeUi *rt = FZeroRuntimeUiCreate(&s, window, renderer, texture, NULL); CHECK(rt);
+    FZeroRuntimeUiOpen(rt);
+    MenuFrame(ig, rt, renderer, NULL);
+    MenuFrame(ig, rt, renderer, aspect == 0 ? "menu-sections.bmp" : NULL);
+    CHECK(Button(rt, SDL_GAMEPAD_BUTTON_SOUTH, 1));
+    MenuFrame(ig, rt, renderer, NULL);
+    CHECK(Button(rt, SDL_GAMEPAD_BUTTON_DPAD_UP, 1)); /* Wrap to FPS Readout. */
+    MenuFrame(ig, rt, renderer, NULL);
+    MenuFrame(ig, rt, renderer, captures[aspect]);
+    CHECK(Key(rt, SDL_SCANCODE_RIGHT, 1)); CHECK(s.show_fps);
+    MenuFrame(ig, rt, renderer, aspect == 0 ? "menu-saved.bmp" : NULL);
+    /* A mouse can turn the last setting off and increase Window Scale. */
+    MenuClick(ig, rt, window, renderer, width - 50.0f, 175);
+    CHECK(!s.show_fps);
+    MenuClick(ig, rt, window, renderer, width - 28.0f, 87);
+    CHECK(s.window_scale == 2);
+    SettleWindow(window, renderer);
+    MenuFrame(ig, rt, renderer, NULL);
+    MenuFrame(ig, rt, renderer, aspect == 1 ? "menu-double.bmp" : NULL);
+    if (aspect == 1) {
+      /* At 796x448 the sidebar stays put while the items scroll. */
+      for (int i = 0; i < 4; ++i) CHECK(Key(rt, SDL_SCANCODE_DOWN, 1));
+      MenuFrame(ig, rt, renderer, NULL);
+      MenuFrame(ig, rt, renderer, "menu-scrolled.bmp");
+      /* This point was on Linear Filter before the selected row scrolled up. */
+      MenuClick(ig, rt, window, renderer, 275, 354);
+      CHECK(s.show_fps);
+      for (int i = 0; i < 4; ++i) CHECK(Key(rt, SDL_SCANCODE_UP, 1));
+    }
+    CHECK(Key(rt, SDL_SCANCODE_LEFT, 1)); CHECK(s.window_scale == 1);
+    SettleWindow(window, renderer);
+    MenuFrame(ig, rt, renderer, NULL);
+    MenuFrame(ig, rt, renderer, aspect == 0 ? "menu-return.bmp" : NULL);
+    if (!aspect) {
+      MenuClick(ig, rt, window, renderer, 30, 15); /* Back */
+      MenuFrame(ig, rt, renderer, NULL);
+      MenuClick(ig, rt, window, renderer, 35, 44); /* Display */
+      MenuFrame(ig, rt, renderer, NULL);
+      CHECK(Button(rt, SDL_GAMEPAD_BUTTON_DPAD_UP, 1));
+      CHECK(Button(rt, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 1));
+      CHECK(s.show_fps);
+    }
+    MenuClick(ig, rt, window, renderer, width - 35.0f, 206);
+    CHECK(!FZeroRuntimeUiIsOpen(rt) && !FZeroRuntimeUiQuitRequested(rt));
+    FZeroRuntimeUiDestroy(rt);
+  }
+  /* Reproduce the original overlap with both a hint and a notification.
+   * Clicking Resume must still work with the message on screen. */
+  FZeroSettings s; FZeroSettingsInitDefault(&s);
+  s.fullscreen = 0;
+  FZeroRuntimeUi *rt = FZeroRuntimeUiCreate(&s, window, renderer, texture, NULL); CHECK(rt);
+  FZeroRuntimeUiOpen(rt);
+  CHECK(SDL_SetWindowSize(window, 398, 448)); SettleWindow(window, renderer);
+  MenuFrame(ig, rt, renderer, NULL);
+  MenuFrame(ig, rt, renderer, "menu-compact.bmp");
+  CHECK(Key(rt, SDL_SCANCODE_RETURN, 1));
+  CHECK(Key(rt, SDL_SCANCODE_UP, 1));
+  MenuFrame(ig, rt, renderer, NULL);
+  MenuFrame(ig, rt, renderer, NULL);
+  MenuFrame(ig, rt, renderer, "menu-compact-items.bmp");
+  fzero_imgui_notify_screenshot(ig, 1);
+  MenuFrame(ig, rt, renderer, "menu-compact-notice.bmp");
+  MenuClick(ig, rt, window, renderer, 345, 417);
+  CHECK(!FZeroRuntimeUiIsOpen(rt));
+  CHECK(SDL_SetWindowSize(window, 256, 224)); SettleWindow(window, renderer);
+  FZeroRuntimeUiOpen(rt);
+  fzero_imgui_notify_screenshot(ig, 0);
+  MenuFrame(ig, rt, renderer, NULL);
+  MenuFrame(ig, rt, renderer, "menu-original-notice.bmp");
+  MenuClick(ig, rt, window, renderer, 220, 206);
+  CHECK(!FZeroRuntimeUiIsOpen(rt));
+  FZeroRuntimeUiDestroy(rt);
+  fzero_imgui_destroy(ig);
+}
+
 static void TestMenu(void) {
   Write("config.ini", "[KeyMap]\nDisplayPerf = F\n");
   FZeroSettings s; FZeroSettingsInitDefault(&s);
@@ -387,6 +597,7 @@ static void TestMenu(void) {
     SDL_DestroySurface(pixels);
     CHECK(SDL_RenderPresent(renderer));
   }
+  TestMenuScaling(rt, window, renderer, ig);
   CHECK(Key(rt, SDL_SCANCODE_F1, 1)); CHECK(!FZeroRuntimeUiIsOpen(rt));
   /* Display menu toggle applies and persists through the normal callbacks. */
   Key(rt, SDL_SCANCODE_F1, 1);
@@ -450,7 +661,7 @@ static void TestMenu(void) {
   CHECK(FZeroRuntimeUiIsOpen(rt));
   Key(rt, SDL_SCANCODE_F1, 1);
   CHECK(!fzero_imgui_has_notification(ig));
-  fzero_imgui_notify(ig, "Screenshot saved to screenshots folder");
+  fzero_imgui_notify_screenshot(ig, 1);
   CHECK(fzero_imgui_has_notification(ig));
   SDL_SetRenderDrawColor(renderer, 20, 40, 60, 255);
   SDL_RenderClear(renderer);
@@ -469,6 +680,7 @@ static void TestMenu(void) {
   TestGuideMenu(&s, window, renderer, texture);
   TestSidebarQuit(&s, window, renderer, texture, ig);
   fzero_imgui_destroy(ig);
+  TestSmallWindows(window, renderer, texture);
   SDL_DestroyTexture(texture); FZeroPresentationDestroy(presentation); SDL_DestroyWindow(window);
 }
 static void TestFps(void) {

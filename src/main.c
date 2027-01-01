@@ -932,13 +932,13 @@ int main(int argc, char **argv) {
 #if defined(RECOMP_LAUNCHER) && SNESRECOMP_SDL3
     if (FZeroRuntimeUiTakeScreenshotRequest(g_runtime_ui)) {
       char path[256];
-      if (FZeroScreenshotSave(g_renderer, "screenshots", path, sizeof(path))) {
+      bool saved = FZeroScreenshotSave(g_renderer, "screenshots", path, sizeof(path));
+      if (saved) {
         fprintf(stderr, "[Screenshot] Saved %s\n", path);
-        fzero_imgui_notify(g_runtime_imgui, "Screenshot saved to screenshots folder");
       } else {
         fprintf(stderr, "[Screenshot] Failed: %s\n", SDL_GetError());
-        fzero_imgui_notify(g_runtime_imgui, "Screenshot could not be saved");
       }
+      fzero_imgui_notify_screenshot(g_runtime_imgui, saved);
     }
     if ((overlay_open || settings.show_fps || fzero_imgui_has_notification(g_runtime_imgui)) && g_runtime_imgui)
       /* Draws the menu and restores the full-target viewport + 256x224

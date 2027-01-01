@@ -346,6 +346,14 @@ and audio. Press Esc, F1 or Xbox / Guide again to resume. Backspace or
 gamepad B goes back one menu level. Select **Quit** beneath **System** in the settings sidebar to return
 straight to the desktop, without confirmation. The normal save and shutdown
 path still runs. **Resume** stays at the bottom of the settings menu.
+
+The in-game settings menu scales automatically with the size of the game
+window, including in fullscreen. For example, the menu uses 1.5× at
+1920 × 1080 and 3× at 3840 × 2160. **Window Scale** controls the size
+of the game window in windowed mode. At 1×, the settings menu hides
+descriptions and shortens the control hints. To make the window larger,
+open **Display** and increase **Window Scale** with Right or the **+** button.
+
 The launcher and in-game **Display** menus share Fullscreen, Aspect Ratio,
 Window Scale, Stretch to Fill, Race Filter, Linear Filter, and FPS Readout.
 Launcher changes apply when you press **Play** and use the same saved settings.

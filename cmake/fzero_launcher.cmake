@@ -33,29 +33,33 @@ function(fzero_target_launcher target)
         src/launcher_settings.c src/launcher_saves.c)
 endfunction()
 
-# Add the host's Quit action to the existing runtime sidebar. Use the same
-# checked, disposable-copy policy as the launcher adapter above.
+# Apply the runtime menu patches in order to a disposable copy.
 function(fzero_target_runtime_ui target)
     find_package(Git REQUIRED)
     set(upstream "${RECOMP_UI_ROOT}/src/common/backends/imgui/runtime_ui_imgui.cpp")
-    set(adapter "${CMAKE_CURRENT_SOURCE_DIR}/patches/recomp-ui/0002-fzero-runtime-quit.patch")
+    set(adapters
+        "${CMAKE_CURRENT_SOURCE_DIR}/patches/recomp-ui/0002-fzero-runtime-quit.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/patches/recomp-ui/0003-runtime-menu-scaling.patch"
+        "${CMAKE_CURRENT_SOURCE_DIR}/patches/recomp-ui/0004-runtime-small-windows.patch")
     set(directory "${CMAKE_CURRENT_BINARY_DIR}/fzero-runtime-ui")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}" "${adapter}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${upstream}" ${adapters})
     file(MAKE_DIRECTORY "${directory}")
     file(READ "${upstream}" backend)
     string(REPLACE "\r\n" "\n" backend "${backend}")
     file(WRITE "${directory}/runtime_ui_imgui.cpp" "${backend}")
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
         "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}"
-        "${GIT_EXECUTABLE}" apply --no-index --whitespace=error "${adapter}"
+        "${GIT_EXECUTABLE}" apply --no-index --whitespace=error ${adapters}
         WORKING_DIRECTORY "${directory}" RESULT_VARIABLE result ERROR_VARIABLE error)
     if(NOT result EQUAL 0)
         message(FATAL_ERROR "F-Zero runtime adapter does not match recomp-ui: ${error}")
     endif()
     file(READ "${directory}/runtime_ui_imgui.cpp" patched_backend)
     string(FIND "${patched_backend}" "FZeroRuntimeUiRequestQuit(" quit_marker)
-    if(quit_marker EQUAL -1)
-        message(FATAL_ERROR "F-Zero runtime adapter was skipped; build-local UI is unpatched")
+    string(FIND "${patched_backend}" "const float desktop_scale =" scale_marker)
+    string(FIND "${patched_backend}" "draw_footer(ui," footer_marker)
+    if(quit_marker EQUAL -1 OR scale_marker EQUAL -1 OR footer_marker EQUAL -1)
+        message(FATAL_ERROR "A runtime menu patch was skipped in the build-local UI")
     endif()
     get_target_property(sources ${target} SOURCES)
     list(REMOVE_ITEM sources "${upstream}")

@@ -264,6 +264,23 @@ The runtime menu and FPS readout draw after game composition. Restore the game
 viewport and logical presentation after ImGui. The local SDL3 renderer backend
 is covered by [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+The desktop menu scales its layout and text together each frame. The renderer
+divides the smaller dimension of ImGui's `DisplaySize` by 720 and limits the
+result to 1× through 3×. Layout and mouse input use the same window coordinates.
+The host loads a second copy of Lato at 3× density for menu scales of 1.5×
+and above. Both fonts use the same layout metrics.
+
+The menu reserves space for Resume and status messages before it selects
+the control hints. Below 360 units in height, the menu hides descriptions
+and reduces the space between rows. At 1×, all seven Display settings fit
+in 224 units with the bundled font. In narrow windows, Back stays above the
+list. The list scrolls to show the selected row when the selection or list
+size changes. The user can still scroll with the mouse wheel.
+
+The FPS readout and notifications keep the original font. While the menu
+is open in a small window, the host hides the FPS readout and shows the
+screenshot result in the footer to keep the controls clear.
+
 Opening settings pauses simulation and audio. Menu input is withheld from the
 game; held navigation buttons are suppressed until released. The
 runtime menu opens with Esc, F1 or the gamepad Guide button; each shortcut
@@ -279,8 +296,9 @@ settings presentation, with its existing responsive layout. Highlighting Quit
 keeps the last settings page visible and does not exit. Enter, gamepad A or a
 mouse click requests normal main-loop shutdown immediately, including the
 final records save. There is no confirmation. The host adapter extends section
-navigation for Quit and uses the pinned model's section state. A checked patch
-adds the row to a build-local renderer copy; the dependency stays unchanged.
+navigation for Quit and uses the pinned model's section state. Three checked
+patches add the row, automatic scaling and small window support to a copy
+of the renderer in the build directory. The dependency stays unchanged.
 
 ### Startup and player data
 

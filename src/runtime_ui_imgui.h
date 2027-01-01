@@ -28,7 +28,7 @@ FZeroImGui *fzero_imgui_create(SDL_Window *window, SDL_Renderer *renderer);
 void fzero_imgui_destroy(FZeroImGui *ig);
 
 /* Brief status message, rendered outside the captured game composite. */
-void fzero_imgui_notify(FZeroImGui *ig, const char *message);
+void fzero_imgui_notify_screenshot(FZeroImGui *ig, int saved);
 int fzero_imgui_has_notification(FZeroImGui *ig);
 
 /* Forward mouse/window events to the ImGui platform backend (only meaningful

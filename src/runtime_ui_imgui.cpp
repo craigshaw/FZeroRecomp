@@ -23,10 +23,12 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 #include "recomp_runtime_ui.h"   // recomp_runtime_ui_render_imgui()
+#include "recomp_runtime_ui_internal.h"
 
 struct FZeroImGui {
   ImGuiContext *ctx;
-  char notification[128];
+  ImFont *large_menu_font;
+  bool screenshot_saved;
   Uint64 notification_until;
 };
 
@@ -57,10 +59,19 @@ extern "C" FZeroImGui *fzero_imgui_create(SDL_Window *window,
                      "assets/fonts/LatoLatin-Regular.ttf";
   FILE *probe = fopen(font.c_str(), "rb");
   bool font_loaded = false;
+  ImFont *large_menu_font = nullptr;
   if (probe) {
     fclose(probe);
     font_loaded = io.Fonts->AddFontFromFileTTF(font.c_str(), 18.0f, &cfg,
                                              kRanges) != nullptr;
+    if (font_loaded) {
+      /* Keep the same 18-unit metrics, with enough detail for the menu's
+       * maximum 3x scale. Build the atlas once, even during live resizing. */
+      cfg.RasterizerDensity = 3.0f;
+      cfg.OversampleH = cfg.OversampleV = 1;
+      large_menu_font = io.Fonts->AddFontFromFileTTF(font.c_str(), 18.0f, &cfg,
+                                                     kRanges);
+    }
   }
   if (!font_loaded) {
     cfg.SizePixels = 18.0f;
@@ -83,6 +94,7 @@ extern "C" FZeroImGui *fzero_imgui_create(SDL_Window *window,
     return nullptr;
   }
   ig->ctx = ctx;
+  ig->large_menu_font = large_menu_font;
   return ig;
 }
 
@@ -95,9 +107,9 @@ extern "C" void fzero_imgui_destroy(FZeroImGui *ig) {
   free(ig);
 }
 
-extern "C" void fzero_imgui_notify(FZeroImGui *ig, const char *message) {
+extern "C" void fzero_imgui_notify_screenshot(FZeroImGui *ig, int saved) {
   if (!ig) return;
-  snprintf(ig->notification, sizeof(ig->notification), "%s", message);
+  ig->screenshot_saved = saved != 0;
   ig->notification_until = SDL_GetTicks() + 3000;
 }
 
@@ -132,9 +144,25 @@ extern "C" void fzero_imgui_render_overlay(FZeroImGui *ig,
   ImGui_ImplSDL3_NewFrame();
   ImGui_ImplSDLRenderer3_NewFrame();
   ImGui::NewFrame();
-  if (FZeroRuntimeUiIsOpen(rt))
-    recomp_runtime_ui_render_imgui(FZeroRuntimeUiCore(rt));
-  if (show_fps) {
+  const ImVec2 display = ImGui::GetIO().DisplaySize;
+  const bool menu_open = FZeroRuntimeUiIsOpen(rt);
+  const bool notice = fzero_imgui_has_notification(ig);
+  /* Keep corner overlays clear of the header, last row and Resume. */
+  const bool compact_menu = menu_open && display.x < 1024 && display.y < 768;
+  const char *short_notice = ig->screenshot_saved ? "Capture saved" : "Capture failed";
+  if (menu_open) {
+    RecompRuntimeUi *ui = FZeroRuntimeUiCore(rt);
+    if (compact_menu && notice) {
+      SDL_strlcpy(ui->status, short_notice, sizeof(ui->status));
+      ui->status_frames = 1;  /* The notification timer owns the duration. */
+    }
+    /* Use the denser glyphs from 1.5x up. Leave FPS and notices at 1x. */
+    const bool large = ig->large_menu_font && display.x >= 1080 && display.y >= 1080;
+    if (large) ImGui::PushFont(ig->large_menu_font);
+    recomp_runtime_ui_render_imgui(ui);
+    if (large) ImGui::PopFont();
+  }
+  if (show_fps && !compact_menu) {
     char label[48];
     if (fps < 0.0) snprintf(label, sizeof(label), "FPS: ...");
     else snprintf(label, sizeof(label), "FPS: %.1f", fps);
@@ -144,13 +172,16 @@ extern "C" void fzero_imgui_render_overlay(FZeroImGui *ig,
                         IM_COL32(0, 0, 0, 200), 4.0f);
     draw->AddText(ImVec2(16, 14), IM_COL32(255, 255, 255, 255), label);
   }
-  if (fzero_imgui_has_notification(ig)) {
-    ImVec2 size = ImGui::CalcTextSize(ig->notification);
-    float y = ImGui::GetIO().DisplaySize.y - size.y - 24;
+  if (notice && !compact_menu) {
+    const char *message = ig->screenshot_saved ? "Screenshot saved to screenshots folder"
+                                              : "Screenshot could not be saved";
+    if (ImGui::CalcTextSize(message).x + 32 > display.x) message = short_notice;
+    ImVec2 size = ImGui::CalcTextSize(message);
+    float y = display.y - size.y - 24;
     ImDrawList *draw = ImGui::GetForegroundDrawList();
     draw->AddRectFilled(ImVec2(8, y - 6), ImVec2(size.x + 24, y + size.y + 6),
                         IM_COL32(0, 0, 0, 220), 4.0f);
-    draw->AddText(ImVec2(16, y), IM_COL32(255, 255, 255, 255), ig->notification);
+    draw->AddText(ImVec2(16, y), IM_COL32(255, 255, 255, 255), message);
   }
   ImGui::Render();
   ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);

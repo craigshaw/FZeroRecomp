@@ -25,7 +25,7 @@ Display edits. FPS and keyboard binding editors persist edits immediately,
 matching the pinned launcher's existing binding behavior.
 
 
-## Runtime sidebar
+## Runtime menu
 
 `0002-fzero-runtime-quit.patch` adds Quit directly below System in the existing
 runtime settings sidebar and compact section list. Resume remains in the
@@ -34,9 +34,28 @@ and the immediate shutdown request. Moving the pointer selects rows; a
 stationary pointer does not override keyboard/gamepad focus. Highlighting Quit
 keeps the current settings page visible.
 
-`fzero_target_runtime_ui()` applies this patch to a build-local renderer copy
-for both the game and host/UI tests. A patch mismatch or missing action marker
-stops configuration. The pinned model, public ABI and dependency checkout stay
-unchanged. The renderer copy retains recomp-ui's MIT licence and notices.
-When updating the pin, review this patch and inspect both sidebar and compact
-layouts, including keyboard, gamepad and mouse selection of Quit.
+`0003-runtime-menu-scaling.patch` backports the desktop scaling from
+[recomp-ui a615111](https://github.com/mstan/recomp-ui/commit/a6151117f5cfd91565cd4d9c0155f6418c83e6d4).
+It applies after the Quit patch and uses the pinned renderer's section and
+style functions. The menu scales with the shorter window dimension from
+1× at 720 to 3× at 2160. The host supplies higher density glyphs for large
+menus in `src/runtime_ui_imgui.cpp`.
+
+`0004-runtime-small-windows.patch` adapts upstream changes for the
+[footer](https://github.com/mstan/recomp-ui/commit/310c855dd2432acb61672d0c567dcd77bf528ac1),
+[description wrapping](https://github.com/mstan/recomp-ui/commit/ec08bdd32853cab8dbf12428adbd2f6ae803160c)
+and [selection scrolling](https://github.com/mstan/recomp-ui/commit/b2db2f590f408c8d73d244628ae864939e9e3df1).
+At 224 units high, wrapped hints leave too little room for the list.
+The patch reserves space for Resume and status messages, then selects the
+longest hint that fits on one line. It also keeps Back outside the list
+and hides descriptions in short windows.
+
+`fzero_target_runtime_ui()` applies all three patches to a build-local renderer
+copy for the game and host/UI tests. A patch mismatch or missing marker
+stops configuration. The pinned model, public ABI and dependency checkout
+stay unchanged. The renderer copy retains recomp-ui's MIT licence and notices.
+When updating the pin, remove the scaling backport if the new renderer
+includes it. Check resizing between small windows and 4K, both sidebar and
+compact layouts, and keyboard, gamepad and mouse selection of Quit.
+Check all three aspect ratios at 1×. Verify that the user can increase
+Window Scale, return to 1× and select Resume with a status message visible.
