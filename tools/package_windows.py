@@ -1,6 +1,6 @@
 """Stage, verify, and ZIP a native Windows Release build (no ROM or user data).
 
-Run build.ps1 first, then python tools/package_windows.py --version 0.7.1.
+Run build.ps1 first, then python tools/package_windows.py --version 0.7.2.
 Requires the build's Visual Studio tools and a GPU supporting the shader path.
 """
 from __future__ import annotations
@@ -66,7 +66,7 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="New release output directory")
     args = parser.parse_args()
     if sys.platform != "win32" or not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("Run on Windows with a numeric version such as 0.7.1")
+        parser.error("Run on Windows with a numeric version such as 0.7.2")
     build = args.build_dir.resolve()
     release = (args.output or ROOT / "build-release" / f"v{args.version}-windows-x64").resolve()
     if release.exists():
@@ -189,7 +189,7 @@ def main() -> None:
                 z.write(path, path.relative_to(release))
     subprocess.run([sys.executable, str(ROOT / "tests/test_recomplauncher.py"), str(archive)], check=True)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii", newline="\n")
     print(f"\nRelease: {archive}\nSHA-256: {digest}")
 
 

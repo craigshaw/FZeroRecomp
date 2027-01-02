@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build an Apple Silicon release ZIP. Run after normal ROM code generation.
 
-Usage: python3 tools/package_macos.py --version 0.7.1
+Usage: python3 tools/package_macos.py --version 0.7.2
 Requires macOS, Python 3.11+, CMake, Ninja, Apple Command Line Tools and network
 access for the checksum-pinned SDL source. Output stays under ignored build*/.
 An existing output directory is never replaced. No ROM or user data is staged.
@@ -77,7 +77,7 @@ def main() -> None:
                         help="New output directory; defaults to build-release/vVERSION")
     args = parser.parse_args()
     if sys.platform != "darwin" or not re.fullmatch(r"\d+\.\d+\.\d+", args.version):
-        parser.error("Run on macOS with a numeric version such as 0.7.1")
+        parser.error("Run on macOS with a numeric version such as 0.7.2")
     if not list((ROOT / "generated").glob("bank*_v2.c")):
         parser.error("Generate game C first using the README instructions")
     release = (args.output or ROOT / "build-release" / f"v{args.version}").resolve()

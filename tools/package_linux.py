@@ -97,7 +97,7 @@ def notices(package: Path, sdl: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", required=True, help="For example 0.7.1")
+    parser.add_argument("--version", required=True, help="For example 0.7.2")
     parser.add_argument("--build-dir", type=Path, default=ROOT / "build")
     parser.add_argument("--sdl-prefix", type=Path, required=True, help="SDL installation used by the build")
     parser.add_argument("--source-revision", default="unrecorded", help="Source commit or WIP label supplied by the builder")
@@ -106,7 +106,7 @@ def main() -> None:
     if sys.platform != "linux" or platform.machine() != "x86_64":
         parser.error("Run on Linux x86_64")
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[A-Za-z0-9][A-Za-z0-9.-]*)?", args.version):
-        parser.error("Use a version such as 0.7.1 or 0.7.1-rc.1")
+        parser.error("Use a version such as 0.7.2 or 0.7.2-rc.1")
     build, sdl = args.build_dir.resolve(), args.sdl_prefix.resolve()
     release = (args.output or ROOT / "build-release" / f"v{args.version}-linux-x64").resolve()
     if release.exists():
