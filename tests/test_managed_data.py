@@ -29,10 +29,13 @@ def check(binary: Path, rom: Path, root: Path, desktop: bool) -> None:
     env.update(SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy",
                SNESRECOMP_PRESENTATION="legacy", SNESRECOMP_MAX_FRAMES="3")
 
-    def run(directory, *args, status=0, window=False, cwd=install):
+    def run(directory, *args, status=0, window=False, paused=False, cwd=install):
         settings = env.copy()
         if directory is not None:
             settings["RECOMPLAUNCHER_DATA"] = str(directory)
+        if paused:
+            # Exit after drawing the menu without running a game frame.
+            settings.update(SNESRECOMP_OPEN_OVERLAY="1", SNESRECOMP_MAX_PRESENTATIONS="2")
         if window:
             for key in ("SDL_VIDEODRIVER", "SNESRECOMP_MAX_FRAMES", "SNESRECOMP_PRESENTATION"):
                 del settings[key]
@@ -43,14 +46,19 @@ def check(binary: Path, rom: Path, root: Path, desktop: bool) -> None:
         assert result.returncode == status, (result.returncode, result.stderr)
         return result.stderr
 
+    # Quitting before the first game frame must leave the next boot clean.
+    local = install / "saves/save.srm"
+    run(None, rom, paused=True, cwd=root)
+    assert not local.exists()
+    run(None, rom, cwd=root)
+    merge.parse_save(local.read_bytes())
+    assert not list(local.parent.glob("*.recovery-*"))
+
     # An empty folder, unrelated data and an unverified ROM cache do not
     # claim a standalone installation, even when launched from elsewhere.
     shared = install / "recompdata"
     wrong = root / "wrong.sfc"
     wrong.write_bytes(bytes(524288))
-    run(None, rom, cwd=root)
-    local = install / "saves/save.srm"
-    assert local.stat().st_size == 2048
     shared.mkdir()
     run(None, cwd=root)
     assert not list(shared.iterdir())

@@ -159,7 +159,7 @@ static void FrameTimingReport(FrameTiming *timing, SDL_Window *window,
 
 static void SaveRecords(void) {
   char message[384];
-  if (!g_save_writable) return;
+  if (!g_save_writable || !g_records.initialized) return;
   if (!FZeroRecordsFlush(&g_records, g_sram)) {
     SDL_strlcpy(message, "Records could not be encoded. The previous save is unchanged.", sizeof(message));
   } else if (FZeroSaveWrite(g_sram, message, sizeof(message))) {

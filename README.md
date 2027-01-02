@@ -379,9 +379,10 @@ message confirms success or failure. Keep `screenshots/` when updating the game.
 For source builds, keep the executable and its `assets/` folder together in a
 writable directory.
 Settings live beside the executable: `config.ini`, `keybinds.ini`, and `rom.cfg`.
-By default, SRAM is saved to `saves/save.srm` when records change and on normal
-exit. Close the game before renaming a settings file to restore its defaults; leave the
-save file in place.
+By default, the game writes `saves/save.srm` when records change and on normal
+exit. If you quit before the game initialises its first save, it creates no
+save file. Close the game before renaming a settings file to restore its
+defaults. Leave the save file in place.
 
 In standalone installations, the launcher can select an existing save folder.
 Import, Clear, normal writes, backups, and recovery files then use that folder.
