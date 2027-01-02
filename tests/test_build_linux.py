@@ -71,6 +71,8 @@ class LinuxBuildTests(unittest.TestCase):
     def test_incompatible_libc_is_reported_before_setup(self):
         for version in (("glibc", "2.37"), ("musl", "1.2.5")):
             with self.subTest(version=version), \
+                    patch.object(sys, "platform", "linux"), \
+                    patch.object(self.build.platform, "machine", return_value="x86_64"), \
                     patch.object(self.build.platform, "libc_ver", return_value=version):
                 with self.assertRaisesRegex(RuntimeError, "glibc 2.38"):
                     self.build.check_prerequisites()
